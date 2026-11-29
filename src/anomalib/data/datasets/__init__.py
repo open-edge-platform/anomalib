@@ -51,6 +51,7 @@ from .image import (
     FolderDataset,
     KolektorDataset,
     MADSimDataset,
+    LIBADDataset,
     MPDDDataset,
     MVTecADDataset,
     TabularDataset,
@@ -81,6 +82,7 @@ __all__ = [
     "TabularDataset",
     "VADDataset",
     "VisaDataset",
+    "LIBADDataset",
     # Video
     "AvenueDataset",
     "ShanghaiTechDataset",

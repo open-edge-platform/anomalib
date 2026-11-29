@@ -13,7 +13,7 @@
 
 ![python](https://img.shields.io/badge/python-3.10%2B-green)
 ![pytorch](https://img.shields.io/badge/pytorch-2.10%2B-orange)
-![lightning](https://img.shields.io/badge/lightning-2.2%2B-blue)
+![lightning](https://img.shields.io/badge/lightning-2.6%2B-blue)
 ![openvino](https://img.shields.io/badge/openvino-2024.0%2B-purple)
 
 [![Pre-Merge Checks](https://github.com/open-edge-platform/anomalib/actions/workflows/pre_merge.yml/badge.svg)](https://github.com/open-edge-platform/anomalib/actions/workflows/pre_merge.yml)
@@ -31,15 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.7.0 Release!** 🌟
+> 🌟 **Announcing v2.7.1 Release!** 🌟
 >
-> This minor release adds new models and hardens checkpoint and path handling, while removing APIs scheduled for 2.7.0.
+> This patch release fixes data loading and sampling edge cases, restores dynamic PatchCore export batches, and updates security-sensitive dependencies. MVTec datasets currently need to be downloaded manually because upstream download URLs return 404.
 >
 > Key Changes
 >
-> - **New models**: MH-PatchCore, RAD (retrieval-based), and FoundAD (few-shot).
-> - **Security / API**: Checkpoint loading defaults to `weights_only=True`. When a dataset `root` is set, metadata paths must resolve under that root.
-> - **Removals**: Legacy ONNX exporter (`dynamo=False`) is gone — use `dynamo=True` (default) with `anomalib[openvino]`. Pre-timm ViT checkpoint migration is no longer supported. Minimum PyTorch is 2.10+ (ROCm 2.13+).
+> - **Fixes**: Avoid duplicate coreset selections, handle missing mask paths and dataset split enums correctly, and keep PatchCore export batch sizes dynamic.
+> - **Data**: MVTec AD, AD 2, 3D-AD, and LOCO AD can still use local datasets; automatic downloads are temporarily disabled while upstream URLs are unavailable.
+> - **Security**: Update MLflow and Pillow dependencies to address published advisories.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 
@@ -97,7 +97,7 @@ uv pip install "anomalib[cu130]"
 # ROCm support (Linux with AMD GPU)
 uv pip install "anomalib[rocm]"
 
-# Intel XPU support (Linux with Intel GPU)
+# Intel XPU support (Linux/Windows with Intel GPU)
 uv pip install "anomalib[xpu]"
 ```
 
@@ -125,14 +125,17 @@ uv pip install "anomalib[full,cpu]"
 
 Here is a list of available optional dependency groups:
 
-| Extra         | Description                              | Purpose                                     |
-| :------------ | :--------------------------------------- | :------------------------------------------ |
-| `[openvino]`  | Intel OpenVINO optimization              | For accelerated inference on Intel hardware |
-| `[clip]`      | Vision-language models                   | `winclip`                                   |
-| `[vlm]`       | Vision-language model backends           | Advanced VLM features                       |
-| `[loggers]`   | Experiment tracking (wandb, comet, etc.) | For experiment management                   |
-| `[notebooks]` | Jupyter notebook support                 | For running example notebooks               |
-| `[full]`      | All optional dependencies                | All optional features                       |
+| Extra           | Description                              | Purpose                                                                               |
+| :-------------- | :--------------------------------------- | :------------------------------------------------------------------------------------ |
+| `[openvino]`    | Intel OpenVINO optimization              | For accelerated inference on Intel hardware                                           |
+| `[clip]`        | Vision-language models                   | `winclip`                                                                             |
+| `[vlm]`         | Vision-language model backends           | Advanced VLM features                                                                 |
+| `[loggers]`     | Experiment tracking (wandb, comet, etc.) | For experiment management                                                             |
+| `[notebooks]`   | Jupyter notebook support                 | For running example notebooks                                                         |
+| `[video]`       | Video decoding                           | Video datasets such as Avenue                                                         |
+| `[huggingface]` | Hugging Face Hub and safetensors         | Hub-backed models and checkpoints                                                     |
+| `[datasets]`    | Dataset storage extras                   | Formats such as those that need `pyarrow`                                             |
+| `[full]`        | Optional feature dependencies            | `clip`, `datasets`, `openvino`, `loggers`, `notebooks`, `vlm`, `video`, `huggingface` |
 
 </details>
 
@@ -236,7 +239,7 @@ anomalib predict --model anomalib.models.Patchcore \
 anomalib predict --model anomalib.models.Patchcore \
                  --data anomalib.data.MVTecAD \
                  --ckpt_path path/to/model.ckpt \
-                 --return_predictions
+                 --return_predictions true
 ```
 
 > 📘 **Note:** For advanced inference options including Gradio and OpenVINO, check our [Inference Documentation](https://anomalib.readthedocs.io).
