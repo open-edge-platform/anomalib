@@ -12,7 +12,7 @@ import torch
 from lightning.pytorch import LightningModule
 from timm.models.vision_transformer import Attention
 
-from anomalib.models import Dfm, Fre
+from anomalib.models import Dfkde, Dfm, Fre
 from anomalib.models.components.base.export_mixin import ExportMixin
 
 if TYPE_CHECKING:
@@ -340,3 +340,32 @@ def test_feature_reconstruction_exports_keep_dynamic_batch(tmp_path: Path, model
                     rtol=1e-4,
                     atol=1e-5,
                 )
+
+
+def test_dfkde_export_keeps_dynamic_batch(tmp_path: Path) -> None:
+    """Run a fitted DFKDE OpenVINO export on single images and larger batches."""
+    pytest.importorskip("onnxscript")
+    pytest.importorskip("onnx")
+    ov = pytest.importorskip("openvino")
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        model = Dfkde(
+            pre_trained=False,
+            n_pca_components=4,
+            pre_processor=False,
+            post_processor=False,
+        )
+        model.model(torch.rand(16, 3, 32, 32))
+        model.fit()
+        images = torch.rand(3, 3, 32, 32)
+
+    path = model.to_openvino(tmp_path, input_size=(32, 32))
+    core = ov.Core()
+    graph = core.read_model(str(path))
+    assert graph.input().partial_shape[0].is_dynamic
+    compiled = core.compile_model(graph, "CPU", {"INFERENCE_PRECISION_HINT": "f32"})
+    with torch.inference_mode():
+        for batch_size in (1, 2, 3):
+            batch = images[:batch_size]
+            actual = torch.from_numpy(compiled(batch.numpy())["pred_score"])
+            torch.testing.assert_close(actual, model(batch).pred_score, rtol=1e-4, atol=1e-5)
