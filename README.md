@@ -31,15 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.7.0 Release!** 🌟
+> 🌟 **Announcing v2.8.0 Release!** 🌟
 >
-> This minor release adds new models and hardens checkpoint and path handling, while removing APIs scheduled for 2.7.0.
+> This release adds GRD-Net and the LIBAD dataset, restores MVTec automatic downloads, and fixes export compatibility for several models.
 >
 > Key Changes
 >
-> - **New models**: MH-PatchCore, RAD (retrieval-based), and FoundAD (few-shot).
-> - **Security / API**: Checkpoint loading defaults to `weights_only=True`. When a dataset `root` is set, metadata paths must resolve under that root.
-> - **Removals**: Legacy ONNX exporter (`dynamo=False`) is gone — use `dynamo=True` (default) with `anomalib[openvino]`. Pre-timm ViT checkpoint migration is no longer supported. Minimum PyTorch is 2.10+ (ROCm 2.13+).
+> - **Models**: Add GRD-Net with optional region-of-interest supervision during training.
+> - **Data**: Add LIBAD, restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and document manual downloads for VAD.
+> - **Exports**: Keep DFM and FRE batch sizes dynamic in OpenVINO, preserve ViT positional interpolation in Torch exports, and fix fused-attention errors during ONNX export.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 
