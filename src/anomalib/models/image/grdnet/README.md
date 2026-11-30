@@ -160,6 +160,12 @@ engine.export(
 
 ## Selected-category MVTec AD measurements
 
+The following measurements use the six model-option defaults above and cover Hazelnut, Metal Nut, and Pill, with seed 1337, random textures, no ROI, float32, training batch size 4, and evaluation batch size 1. They do not validate nondefault configurations. Twenty percent of normal training images were held out for synthetic-SSIM diagnostics. The complete test split was evaluated after every epoch, and image and raw-pixel AUROC maxima were selected **independently using test labels**. Later ties replaced earlier selections. This is test-oracle selection, not an unbiased estimate of generalization.
+
+Image scores use the smoothed map maximum. The raw-pixel selection uses the unsmoothed map; the table also shows the public smoothed-map AUROC at that pixel-selected checkpoint. Image and pixel maxima generally belong to different checkpoints and must not be interpreted as the performance of one fitted model.
+
+These selected-category measurements do not establish complete reproduction of the paper.
+
 ### Paper-reported results
 
 | Category  | Image AUROC | Pixel AUROC |
@@ -170,7 +176,46 @@ engine.export(
 
 Source: Table 5 of the paper, 200 epochs. The original input geometry and complete experimental protocol were not recovered; these are historical values, not measurements from this port.
 
-<!-- shortcut: this port's own AUROC, runtime, and VRAM measurements were removed because no committed run artifacts under results/ back them; restore with linked artifacts before republishing. -->
+### Independent selections through 200 epochs
+
+| Category  | Image AUROC | Image epoch | Raw pixel AUROC | Pixel epoch | Smoothed pixel AUROC at pixel checkpoint |
+| --------- | ----------- | ----------- | --------------- | ----------- | ---------------------------------------- |
+| Hazelnut  | 0.9879      | 36          | 0.8276          | 133         | 0.9312                                   |
+| Metal Nut | 0.9638      | 168         | 0.7989          | 190         | 0.8894                                   |
+| Pill      | 0.9435      | 119         | 0.8926          | 169         | 0.9608                                   |
+
+### Independent selections through 300 epochs
+
+The additional 100 epochs are a separately reported observation window, not the paper's 200-epoch protocol.
+
+| Category  | Image AUROC | Image epoch | Raw pixel AUROC | Pixel epoch | Smoothed pixel AUROC at pixel checkpoint |
+| --------- | ----------- | ----------- | --------------- | ----------- | ---------------------------------------- |
+| Hazelnut  | 0.9961      | 278         | 0.8276          | 133         | 0.9312                                   |
+| Metal Nut | 0.9638      | 168         | 0.8412          | 218         | 0.8902                                   |
+| Pill      | 0.9534      | 257         | 0.9158          | 221         | 0.9756                                   |
+
+### Hazelnut geometry sensitivity
+
+A single whole-image 256 × 256 comparison used the same seed and selection procedure. It is an external diagnostic profile, not a public model option or evidence of the paper's original geometry.
+
+| Geometry              | Epoch window | Image AUROC | Image epoch | Raw pixel AUROC | Pixel epoch | Smoothed pixel AUROC at pixel checkpoint |
+| --------------------- | ------------ | ----------- | ----------- | --------------- | ----------- | ---------------------------------------- |
+| Tiles 128 / stride 64 | 1–200        | 0.9879      | 36          | 0.8276          | 133         | 0.9312                                   |
+| Whole image 256       | 1–200        | 0.9939      | 127         | 0.9070          | 56          | 0.9528                                   |
+| Tiles 128 / stride 64 | 1–300        | 0.9961      | 278         | 0.8276          | 133         | 0.9312                                   |
+| Whole image 256       | 1–300        | 0.9939      | 127         | 0.9070          | 56          | 0.9528                                   |
+
+### Runtime and resources
+
+Measured on an NVIDIA RTX 3080 with 10 GB VRAM, Linux x86-64, Python 3.12.8, Torch 2.14.0, torchvision 0.29.0, and Lightning 2.6.6, at implementation revision `08d11cee`. Fit time includes the full 300 epochs and per-epoch test evaluation. Prediction time is total `Engine.predict` wall time divided by test-image count, including data loading and preprocessing, without visualization; it is not isolated kernel latency.
+
+| Category  | Fit time (s) | Prediction (ms/image) | Peak RAM (MiB) | Peak allocated VRAM (MiB) | Peak reserved VRAM (MiB) |
+| --------- | ------------ | --------------------- | -------------- | ------------------------- | ------------------------ |
+| Hazelnut  | 24977.34     | 33.38                 | 3914.16        | 7872.90                   | 8868.00                  |
+| Metal Nut | 15277.41     | 33.47                 | 3897.00        | 7872.90                   | 8868.00                  |
+| Pill      | 19003.89     | 32.91                 | 3943.87        | 7872.90                   | 8868.00                  |
+
+RAM is the process peak from `resource.getrusage`; VRAM uses Torch's allocator peak counters. Batch size 4 processes 36 internal tiles and fits this GPU. Reduce the training batch for smaller GPUs; the datamodule defaults are not a memory-capacity recommendation.
 
 ## Sample results
 
