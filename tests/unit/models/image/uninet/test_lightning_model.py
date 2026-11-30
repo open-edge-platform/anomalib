@@ -13,11 +13,16 @@ import torchvision
 from anomalib.models import UniNet
 
 
-def test_openvino_export_keeps_dynamic_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run an exported UniNet model on single images and larger batches."""
+@pytest.mark.parametrize("device", ["cpu", "cuda", "xpu"])
+def test_openvino_export_keeps_dynamic_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, device: str) -> None:
+    """Run a UniNet model exported on each device on single images and larger batches."""
     pytest.importorskip("onnxscript")
     pytest.importorskip("onnx")
     ov = pytest.importorskip("openvino")
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA is unavailable")
+    if device == "xpu" and not (hasattr(torch, "xpu") and torch.xpu.is_available()):
+        pytest.skip("XPU is unavailable")
     # Build randomly initialized teachers instead of downloading pretrained weights.
     monkeypatch.setattr(torchvision.models, "get_model_weights", lambda _: SimpleNamespace(DEFAULT=None))
     with torch.random.fork_rng(devices=[]):
@@ -32,7 +37,8 @@ def test_openvino_export_keeps_dynamic_batch(tmp_path: Path, monkeypatch: pytest
         ).eval()
         images = torch.rand(3, 3, 64, 64)
 
-    path = model.to_openvino(tmp_path, input_size=(64, 64))
+    path = model.to(device).to_openvino(tmp_path, input_size=(64, 64))
+    model = model.cpu()
     core = ov.Core()
     graph = core.read_model(str(path))
     assert graph.input().partial_shape[0].is_dynamic

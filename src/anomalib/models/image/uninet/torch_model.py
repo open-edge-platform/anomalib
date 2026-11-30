@@ -26,6 +26,9 @@ from anomalib.models.components.backbone import get_decoder
 
 from .components import AttentionBottleneck, BottleneckLayer, DomainRelatedFeatureSelection, weighted_decision_mechanism
 
+# Largest batch accepted by CUDA batch norm in eval mode.
+_CUDA_BATCH_NORM_MAX_BATCH = 65535
+
 
 class UniNetModel(nn.Module):
     """UniNet PyTorch model.
@@ -72,6 +75,10 @@ class UniNetModel(nn.Module):
         Returns:
             torch.Tensor | InferenceBatch: Loss or InferenceBatch.
         """
+        batch_size = images.shape[0]
+        # The teachers stack target and source features along the batch dimension. Bounding the batch keeps
+        # CUDA batch norm's ``2 * batch <= 65535`` check from failing ``torch.export`` with a dynamic batch.
+        torch._check(batch_size <= _CUDA_BATCH_NORM_MAX_BATCH // 2)  # noqa: SLF001
         source_target_features, bottleneck_inputs = self.teachers(images)
         bottleneck_outputs = self.bottleneck(bottleneck_inputs)
 
@@ -84,7 +91,6 @@ class UniNetModel(nn.Module):
         predictions = self.fc(predictions).squeeze()
         # Student outputs stack target and source halves along the batch dimension. Slicing at the input
         # batch size is equivalent to ``chunk(2)`` but keeps the exported batch dimension dynamic.
-        batch_size = images.shape[0]
         predictions = (predictions[:batch_size], predictions[batch_size:])
 
         student_features = [(d[:batch_size], d[batch_size:]) for d in student_features]
