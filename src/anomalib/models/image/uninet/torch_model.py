@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Modified
-# Copyright (C) 2025 Intel Corporation
+# Copyright (C) 2025-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """PyTorch model for UniNet.
@@ -82,9 +82,12 @@ class UniNetModel(nn.Module):
         predictions = self.avgpool(student_features[0])
         predictions = torch.flatten(predictions, 1)
         predictions = self.fc(predictions).squeeze()
-        predictions = predictions.chunk(dim=0, chunks=2)
+        # Student outputs stack target and source halves along the batch dimension. Slicing at the input
+        # batch size is equivalent to ``chunk(2)`` but keeps the exported batch dimension dynamic.
+        batch_size = images.shape[0]
+        predictions = (predictions[:batch_size], predictions[batch_size:])
 
-        student_features = [d.chunk(dim=0, chunks=2) for d in student_features]
+        student_features = [(d[:batch_size], d[batch_size:]) for d in student_features]
         student_features = [
             student_features[0][0],
             student_features[1][0],
