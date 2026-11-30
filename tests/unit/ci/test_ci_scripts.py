@@ -39,23 +39,24 @@ check_pr_title = _load("check_pr_title")
 
 
 def test_cliff_config_is_valid_toml() -> None:
-    """Verifies `[tool.git-cliff]` in `pyproject.toml` parses cleanly and targets `lib/v*` tags."""
+    """Verifies `[tool.git-cliff]` in `pyproject.toml` parses cleanly and stays aligned with `check_pr_title.py`."""
     config = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["git-cliff"]
     assert config["remote"]["github"] == {"owner": "open-edge-platform", "repo": "anomalib"}
     assert "lib/v" in config["git"]["tag_pattern"]
     assert config["git"]["conventional_commits"] is True
     assert config["changelog"]["body"]
+    assert r"\x{1F300}-\x{1FAFF}" in config["git"]["commit_preprocessors"][0]["pattern"]
 
 
 def test_changelog_update_and_extract_roundtrip(tmp_path: Path) -> None:
-    """Verifies idempotent `update` and verbatim `extract` via the CLI."""
+    """Verifies idempotent `update`, curated Unreleased migration, and verbatim `extract` via the CLI."""
     assert changelog.normalize_version("lib/v2.7.1") == "2.7.1"
     with pytest.raises(ValueError, match="Invalid empty version"):
         changelog.normalize_version("lib/v")
 
     changelog_file = tmp_path / "CHANGELOG.md"
     changelog_file.write_text(
-        "# Changelog\n\n## [Unreleased]\n\n- Old unreleased\n\n## [v2.7.1] - 2026-11-16\n\n### Fixed\n\n- Old\n",
+        "# Changelog\n\n## [Unreleased]\n\n### Added\n\n### Fixed\n\n## [v2.7.1] - 2026-11-16\n\n### Fixed\n\n- Old\n",
         encoding="utf-8",
     )
     section_file = tmp_path / "section.md"
@@ -83,7 +84,41 @@ def test_changelog_update_and_extract_roundtrip(tmp_path: Path) -> None:
     first = changelog_file.read_text(encoding="utf-8")
     subprocess.run(update_cmd, cwd=tmp_path, check=True, capture_output=True, text=True)  # noqa: S603
     assert changelog_file.read_text(encoding="utf-8") == first  # idempotent
-    assert "Old unreleased" not in first
+
+    # Curated entries under Unreleased are migrated and deduplicated by PR URL across sections.
+    populated = (
+        "# Changelog\n\n"
+        "## [Unreleased]\n\n"
+        "### Changed\n\n"
+        "- 🔧 **data**: Curated VAD manual-download note by @ashwinvaidya17 "
+        "in https://github.com/open-edge-platform/anomalib/pull/3949\n\n"
+        "### Fixed\n\n"
+        "- 🐞 **model**: Curated ViT caveat without changing unrelated timm models by @rajeshgangireddy "
+        "in https://github.com/open-edge-platform/anomalib/pull/3940\n\n"
+        "## [v2.7.1] - 2026-11-16\n\n"
+        "### Fixed\n\n"
+        "- Old\n"
+    )
+    generated = (
+        "## [v2.7.2] - 2026-11-26\n\n"
+        "### Fixed\n\n"
+        "- 🐞 **data**: Switch VAD dataset to manual download "
+        "in https://github.com/open-edge-platform/anomalib/pull/3949\n"
+        "- 🐞 **model**: Preserve ViT interpolation in Torch exports "
+        "in https://github.com/open-edge-platform/anomalib/pull/3940\n"
+        "- 🐞 **model**: Use math attention during ONNX export "
+        "in https://github.com/open-edge-platform/anomalib/pull/3936\n"
+    )
+    migrated = changelog.update_changelog_content(populated, "2.7.2", generated)
+    migrated_notes = changelog.extract_release_notes(migrated, "2.7.2")
+    assert "Curated VAD manual-download note" in migrated_notes
+    assert "Curated ViT caveat without changing unrelated timm models" in migrated_notes
+    assert "Use math attention during ONNX export" in migrated_notes
+    assert migrated_notes.count("/pull/3949") == 1
+    assert migrated_notes.count("/pull/3940") == 1
+    assert "Switch VAD dataset to manual download" not in migrated_notes
+    assert "Preserve ViT interpolation in Torch exports" not in migrated_notes
+    assert migrated.index("<!-- Release notes are auto-generated") < migrated.index("## [v2.7.2]")
 
     notes_file = tmp_path / "notes.md"
     subprocess.run(  # noqa: S603
@@ -159,6 +194,7 @@ def test_check_pr_title(monkeypatch: pytest.MonkeyPatch) -> None:
     for valid in (
         "feat(model): add VerdictAD",
         "🐞 fix(post_processing): explicit None check",
+        "🛠️ fix(data): repair download",
         "📦 build!: require Python 3.11",
         "⏪ revert(cli): restore parser",
     ):

@@ -12,6 +12,8 @@ from pathlib import Path
 
 _VERSION_HEADING_RE = re.compile(r"^## \[(?P<label>[^\]]+)\](?:\s*-\s*(?P<date>.+))?$")
 _FENCE_OPEN_RE = re.compile(r"^[ \t]{0,3}(?P<fence>`{3,}|~{3,})")
+_PR_URL_RE = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/(\d+)")
+_CHANGELOG_SECTIONS = ("Added", "Removed", "Changed", "Deprecated", "Fixed")
 _UNRELEASED_NOTE = "<!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->"
 
 
@@ -46,6 +48,84 @@ def normalize_version(version: str) -> str:
         msg = f"Invalid empty version string: {version!r}"
         raise ValueError(msg)
     return cleaned
+
+
+def _trim_blank_lines(lines: list[str]) -> list[str]:
+    """Return a copy of ``lines`` with leading and trailing blank lines removed."""
+    trimmed = list(lines)
+    while trimmed and not trimmed[0].strip():
+        trimmed.pop(0)
+    while trimmed and not trimmed[-1].strip():
+        trimmed.pop()
+    return trimmed
+
+
+def _split_subsections(section_lines: list[str]) -> tuple[list[str], dict[str, list[str]]]:
+    """Split a release body into preamble lines and ``subsection -> body lines``."""
+    preamble: list[str] = []
+    subsections: dict[str, list[str]] = {}
+    current_name: str | None = None
+    active_fence: tuple[str, int] | None = None
+
+    for line in section_lines:
+        active_fence = _update_fence_state(line, active_fence)
+        if active_fence is None and line.startswith("### "):
+            current_name = line[4:].strip()
+            subsections.setdefault(current_name, [])
+            continue
+        if current_name is None:
+            preamble.append(line)
+        else:
+            subsections[current_name].append(line)
+
+    cleaned_preamble = _trim_blank_lines([line for line in preamble if line.strip() != _UNRELEASED_NOTE])
+    cleaned_subsections = {name: trimmed for name, body in subsections.items() if (trimmed := _trim_blank_lines(body))}
+    return cleaned_preamble, cleaned_subsections
+
+
+def _merge_unreleased_into_section(unreleased_lines: list[str], new_section_lines: list[str]) -> list[str]:
+    """Migrate curated Unreleased entries into ``new_section_lines``, deduplicating by PR URL."""
+    curated_preamble, curated_subsections = _split_subsections(unreleased_lines)
+    if (not curated_preamble and not curated_subsections) or not new_section_lines:
+        return new_section_lines
+
+    heading = new_section_lines[0]
+    gen_preamble, gen_subsections = _split_subsections(new_section_lines[1:])
+
+    curated_all_lines = [*curated_preamble, *(line for body in curated_subsections.values() for line in body)]
+    curated_prs = {pr for line in curated_all_lines for pr in _PR_URL_RE.findall(line)}
+    curated_exact = {line.strip() for line in curated_all_lines if line.strip()}
+
+    def _filter_generated(lines: list[str]) -> list[str]:
+        kept: list[str] = []
+        active_fence: tuple[str, int] | None = None
+        for line in lines:
+            active_fence = _update_fence_state(line, active_fence)
+            if active_fence is None:
+                stripped = line.strip()
+                if stripped in curated_exact:
+                    continue
+                if stripped.startswith("- ") and any(pr in curated_prs for pr in _PR_URL_RE.findall(line)):
+                    continue
+            kept.append(line)
+        return _trim_blank_lines(kept)
+
+    merged_preamble = [*curated_preamble, *_filter_generated(gen_preamble)]
+    ordered_names: list[str] = [
+        name for name in _CHANGELOG_SECTIONS if name in curated_subsections or name in gen_subsections
+    ]
+    for name in (*curated_subsections, *gen_subsections):
+        if name not in ordered_names:
+            ordered_names.append(name)
+
+    merged: list[str] = [heading]
+    if merged_preamble:
+        merged.extend(["", *merged_preamble])
+    for name in ordered_names:
+        body = [*curated_subsections.get(name, []), *_filter_generated(gen_subsections.get(name, []))]
+        if body:
+            merged.extend(["", f"### {name}", "", *body])
+    return merged
 
 
 def update_changelog_content(existing: str, version: str, new_section: str) -> str:
@@ -89,6 +169,10 @@ def update_changelog_content(existing: str, version: str, new_section: str) -> s
             updated_lines = [*lines[:target_start], *new_section_lines]
     elif first_release_idx is not None:
         if unreleased_idx is not None:
+            new_section_lines = _merge_unreleased_into_section(
+                lines[unreleased_idx + 1 : first_release_idx],
+                new_section_lines,
+            )
             prefix = [*lines[: unreleased_idx + 1], "", _UNRELEASED_NOTE]
         else:
             prefix = list(lines[:first_release_idx])
@@ -96,6 +180,10 @@ def update_changelog_content(existing: str, version: str, new_section: str) -> s
                 prefix.pop()
         updated_lines = [*prefix, "", *new_section_lines, "", *lines[first_release_idx:]]
     elif unreleased_idx is not None:
+        new_section_lines = _merge_unreleased_into_section(
+            lines[unreleased_idx + 1 :],
+            new_section_lines,
+        )
         prefix = [*lines[: unreleased_idx + 1], "", _UNRELEASED_NOTE]
         updated_lines = [*prefix, "", *new_section_lines]
     else:

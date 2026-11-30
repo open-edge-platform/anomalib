@@ -550,8 +550,8 @@ conventional_commits = true
 filter_unconventional = true
 split_commits = false
 commit_preprocessors = [
-  # Strip optional leading emoji prefixes allowed in Anomalib PR titles.
-  { pattern = '^[\s\p{Emoji_Presentation}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]+', replace = '' },
+  # Strip optional leading emoji prefixes allowed in Anomalib PR titles (kept in sync with check_pr_title.py).
+  { pattern = '^[\s\x{1F300}-\x{1FAFF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]+', replace = '' },
 ]
 commit_parsers = [
   # Skip release housekeeping commits.
