@@ -70,19 +70,35 @@ def _squared_l2_distance(queries: torch.Tensor, references: torch.Tensor) -> tor
     return distances.clamp_min(0)
 
 
+def _search_neighbors(
+    queries: torch.Tensor,
+    references: torch.Tensor,
+    num_neighbors: int,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    distances = _squared_l2_distance(queries, references)
+    if num_neighbors == 1:
+        return distances.min(dim=1)
+    return distances.topk(k=num_neighbors, largest=False, dim=1)
+
+
 def _nearest_neighbors(
     queries: torch.Tensor,
     references: torch.Tensor,
     num_neighbors: int,
 ) -> tuple[torch.Tensor, torch.Tensor]:
+    # Rows are searched independently, so chunking only bounds memory. When exporting, search all rows
+    # at once: looping over the row count would fix the exported batch size to the one used for tracing.
+    if torch.compiler.is_exporting():
+        return _search_neighbors(queries, references, num_neighbors)
+
     scores: list[torch.Tensor] = []
     indices: list[torch.Tensor] = []
     for start in range(0, len(queries), _QUERY_CHUNK_SIZE):
-        distances = _squared_l2_distance(queries[start : start + _QUERY_CHUNK_SIZE], references)
-        if num_neighbors == 1:
-            chunk_scores, chunk_indices = distances.min(dim=1)
-        else:
-            chunk_scores, chunk_indices = distances.topk(k=num_neighbors, largest=False, dim=1)
+        chunk_scores, chunk_indices = _search_neighbors(
+            queries[start : start + _QUERY_CHUNK_SIZE],
+            references,
+            num_neighbors,
+        )
         scores.append(chunk_scores)
         indices.append(chunk_indices)
     return torch.cat(scores), torch.cat(indices)
