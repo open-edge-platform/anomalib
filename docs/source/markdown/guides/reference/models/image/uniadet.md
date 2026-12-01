@@ -35,11 +35,8 @@ Scores and maps are not min-max normalized; validation calibrates the label thre
 
 ## Benchmarks and deployment
 
-With the authors' heads, all 96 published MVTec AD and VisA metric means are within 0.07 percentage points.
-`Engine.test` on MVTec AD is within 0.044 points of the author-protocol replay (all backbones, seed 10).
-See the [paper and Engine comparisons][benchmark-results].
-
-ONNX and OpenVINO FP32/FP16 match PyTorch. INT8, INT8_PTQ, and INT8_ACQ can exceed a 0.05 maximum map error.
+See the [PR validation][validation] for the paper and Engine comparisons and the OpenVINO INT8 results.
+Prefer ONNX or OpenVINO FP32/FP16 when close agreement with PyTorch is important.
 
 The [authors confirm](https://github.com/gaobb/UniADet/issues/7#issuecomment-7075731743) that the code and heads
 are Apache-2.0. The heads are not bundled. Encoder weights have their own licenses: CLIP (MIT), DINOv2
@@ -59,4 +56,4 @@ are Apache-2.0. The heads are not bundled. Encoder weights have their own licens
    :show-inheritance:
 ```
 
-[benchmark-results]: https://github.com/open-edge-platform/anomalib/pull/3947
+[validation]: https://github.com/open-edge-platform/anomalib/pull/3947

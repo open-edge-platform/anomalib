@@ -56,23 +56,12 @@ Engine().test(model=model, datamodule=MVTecAD(category="bottle"))
 
 ## Benchmarks
 
-Image AUROC (%) with the authors' heads, original splits, and reference seeds 10/20/30. MVTec AD uses the
-VisA head, and VisA uses the MVTec AD head.
-
-| Backbone | MVTec AD 0-shot | MVTec AD 4-shot | VisA 0-shot | VisA 4-shot |
-| -------- | --------------: | --------------: | ----------: | ----------: |
-| CLIP     |           92.40 |           97.75 |       87.96 |       93.26 |
-| DINOv2-R |           93.50 |           98.73 |       91.27 |       96.92 |
-| DINOv3   |           93.98 |           98.20 |       91.94 |       97.03 |
-
-All 96 image/pixel AUROC and AP means for 0/1/2/4 shots are within 0.07 percentage points of the paper.
-`Engine.test` on MVTec AD is within 0.044 points of the author-protocol replay (all backbones, seed 10).
-See the [paper and Engine comparisons][benchmark-results].
+See the [PR validation][validation] for the MVTec AD and VisA paper comparisons and the MVTec AD Engine check.
 
 ## Deployment
 
-ONNX and OpenVINO FP32/FP16 match PyTorch scores and maps. INT8, INT8_PTQ, and INT8_ACQ can exceed a 0.05
-maximum anomaly-map error, so use FP32 or FP16 when outputs must match PyTorch.
+Prefer ONNX or OpenVINO FP32/FP16 when close agreement with PyTorch is important.
+The [PR validation][validation] records the differences observed with OpenVINO INT8 variants.
 Exported inputs must already have the encoder's input size.
 
 ## Licenses
@@ -81,4 +70,4 @@ The [authors confirm](https://github.com/gaobb/UniADet/issues/7#issuecomment-707
 and heads are Apache-2.0. Anomalib implements the model independently and does not bundle the heads.
 Encoder weights have their own licenses: CLIP (MIT), DINOv2 (Apache-2.0), and DINOv3 (DINOv3 License).
 
-[benchmark-results]: https://github.com/open-edge-platform/anomalib/pull/3947
+[validation]: https://github.com/open-edge-platform/anomalib/pull/3947
