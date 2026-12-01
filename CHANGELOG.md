@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- 🐞 **model**: Preserve dynamic batches in MH-PatchCore ONNX exports so a model exported with one batch size runs single images and other batch sizes by @shiomi326 in https://github.com/open-edge-platform/anomalib/pull/3970
+
 ## [v2.8.0] - 2026-11-27
 
 ### Added

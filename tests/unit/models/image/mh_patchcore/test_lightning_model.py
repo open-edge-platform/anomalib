@@ -305,3 +305,27 @@ def test_mid_pass_checkpoint_is_rejected(monkeypatch: MonkeyPatch) -> None:
 
     with pytest.raises(RuntimeError, match="middle of a fitting pass"):
         restored.on_load_checkpoint(checkpoint)
+
+
+def test_onnx_export_keeps_dynamic_batch(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
+    """A fitted model exported with one batch size should run single images and mixed batches."""
+    pytest.importorskip("onnxscript")
+    onnx = pytest.importorskip("onnx")
+    from onnx.reference import ReferenceEvaluator
+
+    model = make_model(monkeypatch)
+    make_trainer(max_epochs=3).fit(model, train_dataloaders=make_loader())
+    model.eval()
+
+    path = model.to_onnx(tmp_path, input_size=(17, 19))
+    exported = onnx.load(path)
+    assert exported.graph.input[0].type.tensor_type.shape.dim[0].dim_param
+    session = ReferenceEvaluator(exported)
+    images = torch.rand(3, 3, 17, 19)
+    with torch.inference_mode():
+        for batch_size in (1, 2, 3):
+            batch = images[:batch_size]
+            pred_score, anomaly_map = session.run(["pred_score", "anomaly_map"], {"input": batch.numpy()})
+            expected = model(batch)
+            torch.testing.assert_close(torch.from_numpy(pred_score), expected.pred_score, rtol=1e-4, atol=1e-4)
+            torch.testing.assert_close(torch.from_numpy(anomaly_map), expected.anomaly_map, rtol=1e-4, atol=1e-4)

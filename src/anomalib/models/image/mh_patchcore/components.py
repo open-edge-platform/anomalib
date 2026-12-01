@@ -209,7 +209,7 @@ class StreamingPCA(DynamicBufferMixin):
         if checking and not self.is_fitted:
             msg = "StreamingPCA must be finalized before transform()."
             raise RuntimeError(msg)
-        if embeddings.ndim != 2 or len(embeddings) == 0:
+        if embeddings.ndim != 2 or embeddings.shape[0] == 0:
             msg = "embeddings must be a non-empty two-dimensional tensor."
             raise ValueError(msg)
         if embeddings.shape[1] != self.components.shape[1]:
@@ -237,7 +237,7 @@ class StreamingPCA(DynamicBufferMixin):
         return self.transform(embeddings)
 
     def _prepare_batch(self, embeddings: torch.Tensor) -> torch.Tensor:
-        if embeddings.ndim != 2 or len(embeddings) == 0:
+        if embeddings.ndim != 2 or embeddings.shape[0] == 0:
             msg = "embeddings must be a non-empty two-dimensional tensor."
             raise ValueError(msg)
         if not torch.isfinite(embeddings).all():
@@ -406,7 +406,7 @@ class CovarianceWhitening(DynamicBufferMixin):
         if checking and not self.is_fitted:
             msg = "CovarianceWhitening must be finalized before transform()."
             raise RuntimeError(msg)
-        if embeddings.ndim != 2 or len(embeddings) == 0 or embeddings.shape[1] == 0:
+        if embeddings.ndim != 2 or embeddings.shape[0] == 0 or embeddings.shape[1] == 0:
             msg = "embeddings must be a non-empty two-dimensional tensor."
             raise ValueError(msg)
         if embeddings.shape[1] != self.mean.shape[0]:
@@ -438,7 +438,7 @@ class CovarianceWhitening(DynamicBufferMixin):
         return self.transform(embeddings)
 
     def _prepare_batch(self, embeddings: torch.Tensor) -> torch.Tensor:
-        if embeddings.ndim != 2 or len(embeddings) == 0 or embeddings.shape[1] == 0:
+        if embeddings.ndim != 2 or embeddings.shape[0] == 0 or embeddings.shape[1] == 0:
             msg = "embeddings must be a non-empty two-dimensional tensor."
             raise ValueError(msg)
         if not torch.isfinite(embeddings).all():
@@ -568,7 +568,7 @@ class MergeReduceMemoryBank(DynamicBufferMixin):
         self._levels[level] = candidate
 
     def _prepare_batch(self, embeddings: torch.Tensor) -> torch.Tensor:
-        if embeddings.ndim != 2 or len(embeddings) == 0 or embeddings.shape[1] == 0:
+        if embeddings.ndim != 2 or embeddings.shape[0] == 0 or embeddings.shape[1] == 0:
             msg = "embeddings must be a non-empty two-dimensional tensor."
             raise ValueError(msg)
         if not torch.isfinite(embeddings).all():
