@@ -30,6 +30,23 @@ from .components import AttentionBottleneck, BottleneckLayer, DomainRelatedFeatu
 _CUDA_BATCH_NORM_MAX_BATCH = 65535
 
 
+def _scale_by_power_of_two(features: torch.Tensor) -> torch.Tensor:
+    """Divide each channel vector by the largest power of two not above its peak magnitude.
+
+    OpenVINO's dynamic-shape Intel GPU ReduceL2 kernel squares f16 values, which overflows for features
+    above 256. Power-of-two scaling is exact and cosine similarity is scale-invariant, so eager results
+    are unchanged while scaled magnitudes stay below 2. Vectors with a peak below 1 are left unchanged.
+
+    Args:
+        features (torch.Tensor): Features of shape ``(B, C, H, W)``.
+
+    Returns:
+        torch.Tensor: Scaled features with the same shape.
+    """
+    peak = features.abs().amax(dim=1, keepdim=True).clamp_min(1.0)
+    return features / torch.exp2(torch.floor(torch.log2(peak)))
+
+
 class UniNetModel(nn.Module):
     """UniNet PyTorch model.
 
@@ -114,7 +131,10 @@ class UniNetModel(nn.Module):
 
         output_list: list[torch.Tensor] = []
         for target_feature, student_feature in zip(source_target_features, student_features, strict=True):
-            output = 1 - F.cosine_similarity(target_feature, student_feature)  # B*64*64
+            output = 1 - F.cosine_similarity(  # B*64*64
+                _scale_by_power_of_two(target_feature),
+                _scale_by_power_of_two(student_feature),
+            )
             output_list.append(output)
 
         anomaly_score, anomaly_map = weighted_decision_mechanism(
