@@ -1,0 +1,7 @@
+model:
+  class_path: anomalib.models.UniADet
+  init_args:
+    backbone: dinov2
+    auxiliary_dataset: visa
+    k_shot: 0
+    seed: 10

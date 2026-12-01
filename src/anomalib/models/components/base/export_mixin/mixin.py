@@ -40,6 +40,7 @@ Example:
 from __future__ import annotations
 
 import logging
+import math
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any
 
@@ -69,6 +70,9 @@ if TYPE_CHECKING:
     from torchmetrics import Metric
 
     from anomalib import TaskType
+
+    if module_available("nncf"):
+        from nncf import IgnoredScope, ModelType
 
     if module_available("openvino"):
         from openvino import CompiledModel
@@ -365,6 +369,8 @@ class ExportMixin:
     def _post_training_quantization_ov(
         model: CompiledModel,
         datamodule: AnomalibDataModule | None = None,
+        ignored_scope: IgnoredScope | None = None,
+        model_type: ModelType | None = None,
     ) -> CompiledModel:
         """Apply post-training quantization to OpenVINO model.
 
@@ -372,6 +378,8 @@ class ExportMixin:
             model (CompiledModel): OpenVINO model to quantize.
             datamodule (AnomalibDataModule | None): DataModule for calibration.
                 Must contain at least 300 images. Defaults to ``None``.
+            ignored_scope (IgnoredScope | None): Operations to keep in floating point.
+            model_type (ModelType | None): Architecture-specific NNCF quantization recipe.
 
         Returns:
             CompiledModel: Quantized OpenVINO model.
@@ -398,7 +406,7 @@ class ExportMixin:
             )
 
         calibration_dataset = nncf.Dataset(dataloader, lambda x: x["image"])
-        return nncf.quantize(model, calibration_dataset)
+        return nncf.quantize(model, calibration_dataset, ignored_scope=ignored_scope, model_type=model_type)
 
     @staticmethod
     def _accuracy_control_quantization_ov(
@@ -407,6 +415,8 @@ class ExportMixin:
         metric: Metric | None = None,
         task: TaskType | None = None,
         max_drop: float = 0.01,
+        ignored_scope: IgnoredScope | None = None,
+        model_type: ModelType | None = None,
     ) -> CompiledModel:
         """Apply accuracy-aware quantization to OpenVINO model.
 
@@ -417,21 +427,27 @@ class ExportMixin:
                 Defaults to ``None``.
             metric (Metric | None): Metric to measure accuracy during quantization.
                 Higher values should indicate better performance.
-                If not provided, defaults to F1Score at image level.
+                If not provided, defaults to F1Score at image level. Other metrics
+                use the full validation dataset to rank quantization rollback candidates.
                 Defaults to ``None``.
             task (TaskType | None): Task type (classification/segmentation).
                 Defaults to ``None``.
             max_drop (float): Maximum acceptable accuracy drop during quantization.
                 Value should be between 0 and 1 (e.g., 0.01 means 1% drop is acceptable).
                 Defaults to ``0.01``.
+            ignored_scope (IgnoredScope | None): Operations to keep in floating point.
+            model_type (ModelType | None): Architecture-specific NNCF quantization recipe.
 
         Returns:
             CompiledModel: Quantized OpenVINO model.
 
         Raises:
-            ValueError: If datamodule is not provided, or if max_drop is out of valid range.
+            ValueError: If datamodule is missing, max_drop is out of range, or the validation metric is not finite.
         """
         import nncf
+        from nncf.quantization.advanced_parameters import AdvancedAccuracyRestorerParameters
+
+        from anomalib.metrics import F1Score
 
         if datamodule is None:
             msg = "Datamodule must be provided for OpenVINO INT8_PTQ compression"
@@ -450,8 +466,6 @@ class ExportMixin:
             )
 
         if metric is None:
-            from anomalib.metrics import F1Score
-
             metric = F1Score(fields=["pred_label", "gt_label"])
             logger.info(
                 "No metric provided for INT8_ACQ quantization. "
@@ -471,15 +485,27 @@ class ExportMixin:
             )
 
         calibration_dataset = nncf.Dataset(dataloader, lambda x: x["image"])
-        validation_dataset = nncf.Dataset(datamodule.test_dataloader())
+        validation_dataloader = datamodule.test_dataloader()
+        validation_dataset = nncf.Dataset(validation_dataloader, lambda x: x["image"])
+        rank_on_full_dataset = not isinstance(metric, F1Score)
+        validation_size = len(validation_dataloader)
+        restorer_parameters = (
+            AdvancedAccuracyRestorerParameters(ranking_subset_size=validation_size) if rank_on_full_dataset else None
+        )
 
-        def val_fn(nncf_model: CompiledModel, validation_data: Iterable) -> float:
+        def val_fn(
+            nncf_model: CompiledModel,
+            validation_data: Iterable[ImageBatch],
+        ) -> tuple[float, list[float] | None]:
+            validation_metric = metric.clone()
+            validation_metric.reset()
+            num_batches = 0
             for batch in validation_data:
                 ov_model_output = nncf_model(batch["image"])
                 result_batch = ImageBatch(
                     image=batch["image"],
-                    pred_score=torch.from_numpy(ov_model_output["pred_score"]).squeeze(),
-                    pred_label=torch.from_numpy(ov_model_output["pred_label"]).squeeze(),
+                    pred_score=torch.from_numpy(ov_model_output["pred_score"]).reshape(-1),
+                    pred_label=torch.from_numpy(ov_model_output["pred_label"]).reshape(-1),
                     gt_label=batch["gt_label"],
                     anomaly_map=torch.from_numpy(ov_model_output["anomaly_map"])
                     if "anomaly_map" in ov_model_output
@@ -487,11 +513,21 @@ class ExportMixin:
                     pred_mask=torch.from_numpy(ov_model_output["pred_mask"])
                     if "pred_mask" in ov_model_output
                     else None,
-                    gt_mask=batch["gt_mask"][:, None, :, :] if "gt_mask" in batch else None,
+                    gt_mask=batch.gt_mask,
                 )
-                metric.update(result_batch)
+                validation_metric.update(result_batch)
+                num_batches += 1
 
-            return metric.compute()
+            # Aggregate metrics such as AUROC need both classes. Keep every batch in the ranking set
+            # and return a scalar placeholder for NNCF's single-batch mode probe.
+            ranking_scores = [0.0] * num_batches if rank_on_full_dataset else None
+            if rank_on_full_dataset and num_batches < validation_size:
+                return 0.0, ranking_scores
+            score = float(validation_metric.compute())
+            if not math.isfinite(score):
+                msg = f"INT8_ACQ requires a finite validation metric, got {score}."
+                raise ValueError(msg)
+            return score, ranking_scores
 
         return nncf.quantize_with_accuracy_control(
             model,
@@ -499,4 +535,7 @@ class ExportMixin:
             validation_dataset,
             val_fn,
             max_drop=max_drop,
+            ignored_scope=ignored_scope,
+            model_type=model_type,
+            advanced_accuracy_restorer_parameters=restorer_parameters,
         )

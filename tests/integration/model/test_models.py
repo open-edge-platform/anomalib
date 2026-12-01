@@ -16,6 +16,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 import timm
+import torch
 from lightning import seed_everything
 from lightning.pytorch.trainer.states import TrainerFn
 from PIL import Image
@@ -25,11 +26,14 @@ from anomalib.data import AnomalibDataModule, MVTec3D, MVTecAD
 from anomalib.deploy import ExportType
 from anomalib.engine import Engine
 from anomalib.models import AnomalibModule, get_model, list_models
+from anomalib.models.image.uniadet.backbones import BACKBONES, BackboneSpec
+from anomalib.models.image.uniadet.head import MSDCSHead
 
 _FIT_CACHE: dict[str, Path] = {}
 # ONNX files from ``test_export[onnx-*]``, reused by the OpenVINO export tests.
 _ONNX_CACHE: dict[str, Path] = {}
 _REAL_TIMM_CREATE_MODEL = timm.create_model
+_UNIADET_TEST_BACKBONE = BackboneSpec("vit_tiny_patch16_224", 64, 16, 192, layers=(3, 6, 9, 12))
 
 
 def _timm_create_model_offline(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
@@ -46,6 +50,21 @@ def models() -> set[str]:
 def export_types() -> list[ExportType]:
     """Return all available export frameworks."""
     return list(ExportType)
+
+
+@pytest.fixture(autouse=True)
+def _patch_uniadet_backbone(model_name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    if model_name == "uni_a_det":
+        monkeypatch.setitem(BACKBONES, "dinov2", _UNIADET_TEST_BACKBONE)
+
+
+def _uniadet_head_download(project_path: Path) -> MagicMock:
+    """Stand in for the gated author head with random weights of the test encoder."""
+    head_path = project_path / "uniadet_head.pth"
+    if not head_path.exists():
+        head = MSDCSHead(_UNIADET_TEST_BACKBONE.feature_dim, len(_UNIADET_TEST_BACKBONE.layers))
+        torch.save({"msdcs": head.state_dict()}, head_path)
+    return MagicMock(return_value=str(head_path))
 
 
 @contextlib.contextmanager
@@ -274,6 +293,8 @@ class TestAPI:
             export_kwargs["input_size"] = (448, 448)
         if model_name == "found_a_d":
             export_kwargs["input_size"] = (224, 224)
+        if model_name == "uni_a_det":
+            export_kwargs["input_size"] = (_UNIADET_TEST_BACKBONE.image_size,) * 2
         if model_name == "g_r_d_net":
             export_kwargs["input_size"] = (256, 256)
         if model_name in {"cfm", "c_f_m"}:
@@ -320,7 +341,7 @@ class TestAPI:
         # TODO(ashwinvaidya17): Fix these Edge cases
         # https://github.com/open-edge-platform/anomalib/issues/1478
 
-        extra_args = {}
+        extra_args = {"k_shot": 1} if model_name == "uni_a_det" else {}
         if model_name == "dfkde":
             extra_args["n_pca_components"] = 2
         if model_name == "m_h_patchcore":
@@ -394,7 +415,22 @@ class TestAPI:
             if model_name == "found_a_d"
             else contextlib.nullcontext()
         )
-        with foundad_offline:
+        # UniADet downloads a gated author head; use a tiny offline encoder and a random head.
+        uniadet_offline = contextlib.ExitStack()
+        if model_name == "uni_a_det":
+            uniadet_offline.enter_context(
+                patch(
+                    "anomalib.models.image.uniadet.backbones.timm.create_model",
+                    side_effect=_timm_create_model_offline,
+                ),
+            )
+            uniadet_offline.enter_context(
+                patch(
+                    "anomalib.models.image.uniadet.torch_model.hf_hub_download",
+                    _uniadet_head_download(project_path),
+                ),
+            )
+        with foundad_offline, uniadet_offline:
             model = get_model(model_name, **extra_args)
 
         if model_name == "vlm_ad":
