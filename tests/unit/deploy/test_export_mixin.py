@@ -340,3 +340,38 @@ def test_feature_reconstruction_exports_keep_dynamic_batch(tmp_path: Path, model
                     rtol=1e-4,
                     atol=1e-5,
                 )
+
+
+class _CalibrationDataModule:
+    """Datamodule stand-in whose validation loader uses ``eval_batch_size`` like ``AnomalibDataModule``."""
+
+    def __init__(self) -> None:
+        self.train_batch_size = 8
+        self.eval_batch_size = 8
+
+    @staticmethod
+    def setup(stage: str) -> None:
+        del stage
+
+    def val_dataloader(self) -> torch.utils.data.DataLoader:
+        images = [{"image": torch.rand(3, 8, 8)} for _ in range(4)]
+        return torch.utils.data.DataLoader(images, batch_size=self.eval_batch_size)
+
+
+@pytest.mark.parametrize("input_shape", [[1, 3, 8, 8], [1, 3, -1, -1]], ids=["static", "dynamic_hw"])
+def test_post_training_quantization_calibrates_with_static_batch_size(
+    mocker: pytest.MockFixture,
+    input_shape: list[int],
+) -> None:
+    """INT8_PTQ calibration batches must match a model input with a static batch dimension."""
+    pytest.importorskip("nncf")
+    ov = pytest.importorskip("openvino")
+
+    param = ov.opset13.parameter(ov.PartialShape(input_shape), ov.Type.f32, name="input")
+    model = ov.Model([ov.opset13.relu(param)], [param])
+    quantize = mocker.patch("nncf.quantize")
+
+    ExportMixin._post_training_quantization_ov(model, _CalibrationDataModule())  # noqa: SLF001
+
+    calibration_dataset = quantize.call_args.args[1]
+    assert {tuple(image.shape) for image in calibration_dataset.get_inference_data()} == {(1, 3, 8, 8)}
