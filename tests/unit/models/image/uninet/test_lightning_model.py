@@ -49,6 +49,18 @@ def test_power_of_two_scaling_preserves_cosine_similarity(magnitude: float) -> N
     assert torch.equal(scaled_first[0, :, 0, 0], first[0, :, 0, 0])
 
 
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32, torch.float64])
+def test_power_of_two_scaling_preserves_direction_at_dtype_limit(dtype: torch.dtype) -> None:
+    """Keep finite vectors at the largest representable magnitude from collapsing to zero."""
+    peak = torch.finfo(dtype).max
+    features = torch.tensor([peak, -peak / 2, peak / 4], dtype=dtype).reshape(1, 3, 1, 1)
+
+    scaled = _scale_by_power_of_two(features).flatten()
+
+    assert 1 <= scaled[0] < 2
+    torch.testing.assert_close(scaled / scaled[0], torch.tensor([1, -0.5, 0.25], dtype=dtype), rtol=0, atol=0)
+
+
 @pytest.mark.parametrize("device", ["cpu", "cuda", "xpu"])
 def test_openvino_export_keeps_dynamic_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, device: str) -> None:
     """Run a UniNet model exported on each device on single images and larger batches."""

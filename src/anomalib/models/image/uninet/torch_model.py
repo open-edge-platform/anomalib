@@ -14,6 +14,8 @@ See Also:
         UniNet Lightning model.
 """
 
+from math import frexp
+
 import torch
 import torchvision
 from torch import nn
@@ -31,7 +33,7 @@ _CUDA_BATCH_NORM_MAX_BATCH = 65535
 
 
 def _scale_by_power_of_two(features: torch.Tensor) -> torch.Tensor:
-    """Divide each channel vector by the largest power of two not above its peak magnitude.
+    """Scale each channel vector by a power of two based on its peak magnitude.
 
     OpenVINO's dynamic-shape Intel GPU ReduceL2 kernel squares f16 values, which overflows for features
     above 256. Power-of-two scaling is exact and cosine similarity is scale-invariant, so eager results
@@ -44,7 +46,10 @@ def _scale_by_power_of_two(features: torch.Tensor) -> torch.Tensor:
         torch.Tensor: Scaled features with the same shape.
     """
     peak = features.abs().amax(dim=1, keepdim=True).clamp_min(1.0)
-    return features / torch.exp2(torch.floor(torch.log2(peak)))
+    # log2 can round up at the dtype limit, where the next power of two is not finite.
+    max_exponent = frexp(torch.finfo(features.dtype).max)[1] - 1
+    exponent = torch.floor(torch.log2(peak)).clamp_max(max_exponent)
+    return features / torch.exp2(exponent)
 
 
 class UniNetModel(nn.Module):
