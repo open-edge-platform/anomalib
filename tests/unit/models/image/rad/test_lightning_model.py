@@ -11,7 +11,8 @@ import torch
 from anomalib.models import Rad
 
 
-def test_openvino_export_keeps_dynamic_batch(tmp_path: Path) -> None:
+@pytest.mark.parametrize("use_positional_bank", [True, False], ids=["positional", "global"])
+def test_openvino_export_keeps_dynamic_batch(tmp_path: Path, use_positional_bank: bool) -> None:
     """Run an exported RAD model on single images and larger batches."""
     pytest.importorskip("onnxscript")
     pytest.importorskip("onnx")
@@ -25,6 +26,7 @@ def test_openvino_export_keeps_dynamic_batch(tmp_path: Path) -> None:
             pre_trained=False,
             layers=[3, 11],
             k_image=2,
+            use_positional_bank=use_positional_bank,
             pre_processor=False,
             post_processor=False,
             evaluator=False,

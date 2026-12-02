@@ -151,6 +151,22 @@ def test_global_matching() -> None:
     assert not torch.isnan(output.pred_score).any()
 
 
+@pytest.mark.parametrize("use_positional_bank", [True, False], ids=["positional", "global"])
+def test_batched_patch_scoring_uses_each_images_neighbors(use_positional_bank: bool) -> None:
+    """Identical queries should score differently when they retrieve different training images."""
+    model = _build_model(layers=[3], k_image=1, use_positional_bank=use_positional_bank)
+    model.patch_banks = torch.eye(3).expand(1, 4, 3, 3).clone()
+    model.bank_grid = torch.tensor([2, 2])
+    patches = torch.tensor([3.0, 4.0, 0.0]).expand(3, 4, 3)
+    topk_idx = torch.arange(3).unsqueeze(1)
+
+    expected = model._compute_patch_scores([patches], topk_idx, (2, 2))  # noqa: SLF001
+    actual = model._score_images([patches], topk_idx, (2, 2))  # noqa: SLF001
+
+    torch.testing.assert_close(expected, torch.tensor([0.4, 0.2, 1.0]).unsqueeze(1).expand_as(expected))
+    torch.testing.assert_close(actual, expected)
+
+
 def test_memory_bank_is_checkpointed() -> None:
     """Test the memory bank survives a state dict round trip and reproduces predictions."""
     fitted = _fitted_model()
