@@ -179,13 +179,13 @@ class UniADet(AnomalibModule):
         """Collect few-shot references before prediction."""
         self._initialize_references()
 
-    def forward(self, batch: torch.Tensor, *args, **kwargs) -> InferenceBatch:
+    def forward(self, batch: torch.Tensor, *args: object, **kwargs: object) -> InferenceBatch:
         """Run pre-processing, detection and post-processing, as used by exported models.
 
         Args:
             batch (torch.Tensor): Input images.
-            *args: Unused positional arguments.
-            **kwargs: Unused keyword arguments.
+            *args (object): Unused positional arguments.
+            **kwargs (object): Unused keyword arguments.
 
         Returns:
             InferenceBatch: Predictions.
@@ -198,13 +198,13 @@ class UniADet(AnomalibModule):
             raise RuntimeError(msg)
         return super().forward(batch, *args, **kwargs)
 
-    def validation_step(self, batch: ImageBatch, *args, **kwargs) -> ImageBatch:
+    def validation_step(self, batch: ImageBatch, *args: object, **kwargs: object) -> ImageBatch:
         """Predict a validation batch.
 
         Args:
             batch (ImageBatch): Pre-processed images and ground truth.
-            *args: Unused positional arguments.
-            **kwargs: Unused keyword arguments.
+            *args (object): Unused positional arguments.
+            **kwargs (object): Unused keyword arguments.
 
         Returns:
             ImageBatch: Input batch updated with predictions.
