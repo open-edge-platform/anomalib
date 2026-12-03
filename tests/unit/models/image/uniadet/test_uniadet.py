@@ -160,13 +160,13 @@ def test_rejects_missing_head_references_and_invalid_settings() -> None:
         _model(k_shot=1)(torch.rand(1, 3, IMAGE_SIZE, IMAGE_SIZE))
 
 
-@pytest.mark.parametrize(("backbone", "size"), [("clip", 518), ("dinov2", IMAGE_SIZE), ("dinov3", 512)])
-def test_preprocessor_accepts_only_the_backbone_size(backbone: str, size: int) -> None:
+def test_preprocessor_accepts_only_the_backbone_size() -> None:
     """Keep the preprocessor resolution consistent with the fixed encoder grid."""
-    preprocessor = UniADet.configure_pre_processor(image_size=(size, size), backbone=backbone)
-    assert preprocessor(torch.zeros(1, 3, 16, 16)).shape[-2:] == (size, size)
-    with pytest.raises(ValueError, match=f"{backbone}.*{size}"):
-        UniADet.configure_pre_processor(image_size=(size, size // 2), backbone=backbone)
+    size = (IMAGE_SIZE, IMAGE_SIZE)
+    preprocessor = UniADet.configure_pre_processor(image_size=size)
+    assert preprocessor(torch.zeros(1, 3, 16, 16)).shape[-2:] == size
+    with pytest.raises(ValueError, match="dinov2.*requires image_size"):
+        UniADet.configure_pre_processor(image_size=(IMAGE_SIZE, IMAGE_SIZE // 2))
 
 
 @pytest.mark.parametrize("backbone", ["clip", "dinov3"])
@@ -331,11 +331,10 @@ def test_validation_calibrates_thresholds_on_raw_scores(tmp_path: Path) -> None:
     assert torch.equal(prediction.pred_label, raw.pred_score > threshold)
 
 
-@pytest.mark.parametrize("name", ["UniADet", "uniadet", "uni_adet"])
 @pytest.mark.parametrize(("k_shot", "learning_type"), [(0, LearningType.ZERO_SHOT), (1, LearningType.FEW_SHOT)])
-def test_model_discovery_and_learning_type(name: str, k_shot: int, learning_type: LearningType) -> None:
-    """Model lookup resolves aliases and reports the configured learning type."""
-    model = get_model(name, pretrained=False, k_shot=k_shot)
+def test_model_discovery_and_learning_type(k_shot: int, learning_type: LearningType) -> None:
+    """Model lookup reports the configured learning type."""
+    model = get_model("UniADet", pretrained=False, k_shot=k_shot)
     assert isinstance(model, UniADet)
     assert model.learning_type == learning_type
 

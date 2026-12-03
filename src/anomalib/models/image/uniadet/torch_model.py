@@ -5,6 +5,7 @@
 
 try:
     from huggingface_hub import hf_hub_download
+    from huggingface_hub.errors import GatedRepoError
 
     _HAS_HF_HUB = True
 except ImportError:
@@ -66,7 +67,11 @@ class UniADetModel(DynamicBufferMixin, nn.Module):
             raise ImportError(msg)
         name = f"{HEAD_BACKBONE_NAMES[backbone]}_imagesize{self.backbone.image_size}"
         filename = f"train_on_{auxiliary_dataset}_zs_{name}_1015/epoch_15.pth"
-        path = hf_hub_download(repo_id=HEAD_REPO, filename=filename, revision=HEAD_REVISION)
+        try:
+            path = hf_hub_download(repo_id=HEAD_REPO, filename=filename, revision=HEAD_REVISION)
+        except GatedRepoError as error:
+            msg = f"Request access at https://huggingface.co/{HEAD_REPO}, then authenticate with `hf auth login`."
+            raise PermissionError(msg) from error
         self.head.load_state_dict(torch.load(path, map_location="cpu", weights_only=True)["msdcs"])
         self.head_loaded.fill_(value=True)
 

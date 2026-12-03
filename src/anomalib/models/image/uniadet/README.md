@@ -17,8 +17,6 @@ target category. This needs no training either.
 
 ## Architecture
 
-![UniADet architecture](/docs/source/images/uniadet/architecture.svg)
-
 | `backbone` | Encoder              | Input size |
 | ---------- | -------------------- | ---------- |
 | `clip`     | OpenAI CLIP ViT-L/14 | 518 × 518  |

@@ -7,11 +7,6 @@ normal reference images.
 
 ## Architecture
 
-```{eval-rst}
-.. image:: ../../../../../images/uniadet/architecture.svg
-    :alt: UniADet architecture
-```
-
 Backbones: OpenAI CLIP ViT-L/14, DINOv2-R ViT-L/14, and DINOv3 ViT-L/16.
 
 ## Usage
