@@ -42,6 +42,10 @@ We can then use selected model name and layer names with either API or using con
 Some models might not support every backbone.
 ```
 
+For ViT backbones, positional embeddings are interpolated without antialiasing.
+This backbone-local setting is preserved when a Torch export is loaded in a new
+process; constructing an extractor does not change unrelated timm models.
+
 ## Backbone and layer selection
 
 ::::{tab-set}
@@ -62,7 +66,7 @@ from anomalib.engine import Engine
 datamodule = MVTecAD(num_workers=0)
 # Specify backbone and layers
 model = Padim(backbone="resnet18", layers=["layer1", "layer2"])
-engine = Engine(image_metrics=["AUROC"], pixel_metrics=["AUROC"])
+engine = Engine()
 
 # Train the model
 engine.fit(datamodule=datamodule, model=model)

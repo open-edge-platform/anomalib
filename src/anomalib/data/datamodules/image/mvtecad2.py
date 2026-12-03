@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 # Download information for MVTec AD 2 dataset
 DOWNLOAD_INFO = DownloadInfo(
     name="mvtecad2",
-    url="https://www.mydrive.ch/shares/150997/701c90d3aea6588f404936e32a674602/download/"
+    url="https://www.mydrive.ch/shares/163625/c79a666796c298c4cfd41eb727860759/download/"
     "466712769-1743429042/mvtec_ad_2.tar.gz",
     hashsum="c0ded99ef32bfc8e352d52beb44515e5b292b8598cb963aadfa91ca0763505e4",
 )

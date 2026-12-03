@@ -35,6 +35,10 @@ from anomalib.models.image.efficient_ad.lightning_model import IMAGENETTE_DOWNLO
 from anomalib.models.image.efficient_ad.lightning_model import WEIGHTS_DOWNLOAD_INFO as EFFICIENTAD_WEIGHTS_INFO
 from anomalib.models.image.glass.lightning_model import DTD_DOWNLOAD_INFO as GLASS_DTD_INFO
 
+VAD_DOWNLOAD_UNAVAILABLE = pytest.mark.skip(
+    reason="VAD download URL returns HTTP 404 and upstream Google Drive link is quota-limited",
+)
+
 ALL_DOWNLOAD_INFOS = [
     pytest.param(ADAM3D_INFO, id="adam_3d"),
     pytest.param(MVTEC3D_INFO, id="mvtec_3d"),
@@ -43,7 +47,7 @@ ALL_DOWNLOAD_INFOS = [
     pytest.param(KOLEKTOR_INFO, id="kolektor"),
     pytest.param(MVTECAD_INFO, id="mvtecad"),
     pytest.param(MVTECAD2_INFO, id="mvtecad2"),
-    pytest.param(VAD_INFO, id="vad"),
+    pytest.param(VAD_INFO, id="vad", marks=VAD_DOWNLOAD_UNAVAILABLE),
     pytest.param(VISA_INFO, id="visa"),
     pytest.param(AVENUE_DATASET_INFO, id="avenue_dataset"),
     pytest.param(AVENUE_ANNOTATIONS_INFO, id="avenue_annotations"),
