@@ -36,15 +36,20 @@ Available Models:
     - :class:`Dsr`: Deep Spatial Reconstruction
     - :class:`EfficientAd`: Efficient Anomaly Detection
     - :class:`Fastflow`: Fast Flow
+    - :class:`FoundAD`: Foundation Encoder Manifold Projector Anomaly Detection
     - :class:`Fre`: Feature Reconstruction Error
     - :class:`Ganomaly`: Generative Adversarial Networks
     - :class:`GeneralAD`: Attending to Distorted Features
+    - :class:`GRDNet`: GRD-Net
     - :class:`L2BT`: Learning to Be a Transformer to Pinpoint Anomalies
+    - :class:`MHPatchcore`: Mahalanobis PatchCore
     - :class:`Padim`: Patch Distribution Modeling
     - :class:`Patchcore`: Patch Core
     - :class:`Patchflow`: Patch Flow
+    - :class:`Rad`: Retrieval-based Anomaly Detection
     - :class:`ReverseDistillation`: Reverse Knowledge Distillation
     - :class:`Stfpm`: Student-Teacher Feature Pyramid Matching
+    - :class:`SuperADD`: Supervised Anomaly Detection with Additive Feature Fusion
     - :class:`SuperSimpleNet`: SuperSimpleNet
     - :class:`Uflow`: Unsupervised Flow
     - :class:`UniNet`: Student-Teacher Contrastive Learning Model
@@ -65,17 +70,22 @@ from .draem import Draem
 from .dsr import Dsr
 from .efficient_ad import EfficientAd
 from .fastflow import Fastflow
+from .foundad import FoundAD
 from .fre import Fre
 from .ganomaly import Ganomaly
 from .general_ad import GeneralAD
 from .glass import Glass
+from .grdnet import GRDNet
 from .inp_former import InpFormer
 from .l2bt import L2BT
+from .mh_patchcore import MHPatchcore
 from .padim import Padim
 from .patchcore import Patchcore
 from .patchflow import Patchflow
+from .rad import Rad
 from .reverse_distillation import ReverseDistillation
 from .stfpm import Stfpm
+from .super_add import SuperADD
 from .supersimplenet import Supersimplenet
 from .uflow import Uflow
 from .uninet import UniNet
@@ -96,18 +106,23 @@ __all__ = [
     "Dsr",
     "EfficientAd",
     "Fastflow",
+    "FoundAD",
     "Fre",
     "Ganomaly",
     "GeneralAD",
     "Glass",
+    "GRDNet",
     "InpFormer",
     "L2BT",
+    "MHPatchcore",
     "Padim",
     "Patchcore",
     "Patchflow",
+    "Rad",
     "ReverseDistillation",
     "Stfpm",
     "Supersimplenet",
+    "SuperADD",
     "Uflow",
     "UniNet",
     "VlmAd",

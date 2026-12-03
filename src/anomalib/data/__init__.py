@@ -51,8 +51,10 @@ from .datamodules.base import AnomalibDataModule
 from .datamodules.depth import ADAM3D, DepthDataFormat, Folder3D, MVTec3D
 from .datamodules.image import (
     BMAD,
+    LIBAD,
     MPDD,
     VAD,
+    AutoVI,
     BTech,
     Datumaro,
     Folder,
@@ -72,12 +74,14 @@ from .datamodules.video import Avenue, ShanghaiTech, UCSDped, VideoDataFormat
 from .datasets import AnomalibDataset
 from .datasets.depth import ADAM3DDataset, Folder3DDataset, MVTec3DDataset
 from .datasets.image import (
+    AutoVIDataset,
     BMADDataset,
     BTechDataset,
     DatumaroDataset,
     FolderDataset,
     KaputtDataset,
     KolektorDataset,
+    LIBADDataset,
     MPDDDataset,
     MVTecADDataset,
     MVTecLOCODataset,
@@ -180,6 +184,7 @@ __all__ = [
     "MVTec3D",
     "ADAM3D",
     # Image Data Modules
+    "AutoVI",
     "BMAD",
     "BTech",
     "Datumaro",
@@ -194,6 +199,7 @@ __all__ = [
     "Tabular",
     "VAD",
     "Visa",
+    "LIBAD",
     # Video Data Modules
     "Avenue",
     "ShanghaiTech",
@@ -213,6 +219,7 @@ __all__ = [
     "TabularDataset",
     "VADDataset",
     "VisaDataset",
+    "LIBADDataset",
     "AvenueDataset",
     "ShanghaiTechDataset",
     "UCSDpedDataset",
@@ -222,4 +229,5 @@ __all__ = [
     "get_datamodule",
     # Exceptions
     "UnknownDatamoduleError",
+    "AutoVIDataset",
 ]

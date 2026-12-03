@@ -12,8 +12,8 @@
 [License](LICENSE)
 
 ![python](https://img.shields.io/badge/python-3.10%2B-green)
-![pytorch](https://img.shields.io/badge/pytorch-2.6%2B-orange)
-![lightning](https://img.shields.io/badge/lightning-2.2%2B-blue)
+![pytorch](https://img.shields.io/badge/pytorch-2.10%2B-orange)
+![lightning](https://img.shields.io/badge/lightning-2.6%2B-blue)
 ![openvino](https://img.shields.io/badge/openvino-2024.0%2B-purple)
 
 [![Pre-Merge Checks](https://github.com/open-edge-platform/anomalib/actions/workflows/pre_merge.yml/badge.svg)](https://github.com/open-edge-platform/anomalib/actions/workflows/pre_merge.yml)
@@ -31,16 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.5.0 Release!** 🌟
+> 🌟 **Announcing v2.8.0 Release!** 🌟
 >
-> This release introduces four new anomaly detection models!
+> This release adds GRD-Net and the LIBAD dataset, restores MVTec automatic downloads, and fixes export compatibility for several models.
 >
 > Key Changes
 >
-> - **INP-Former**: Intrinsic Normal Prototypes for universal anomaly detection.
-> - **GLASS**: A unified anomaly synthesis strategy with gradient ascent for industrial anomaly detection and localization.
-> - **AnomalyVFM**: Zero-shot anomaly detection with Vision Foundation Models.
-> - **CFM**: Cross-modal Feature Mapping for 3D anomaly detection.
+> - **Models**: Add GRD-Net with optional region-of-interest supervision during training.
+> - **Data**: Add LIBAD, restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and document manual downloads for VAD.
+> - **Exports**: Keep DFM and FRE batch sizes dynamic in OpenVINO, preserve ViT positional interpolation in Torch exports, and fix fused-attention errors during ONNX export.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 
@@ -54,7 +53,7 @@ Anomalib is a deep learning library that aims to collect state-of-the-art anomal
 
 ## Key features
 
-- Simple and modular API and CLI for training, inference, benchmarking, and hyperparameter optimization.
+- Simple and modular API and CLI for training, inference, and benchmarking.
 - The largest public collection of ready-to-use deep learning anomaly detection algorithms and benchmark datasets.
 - [**Lightning**](https://www.lightning.ai/) based model implementations to reduce boilerplate code and limit the implementation efforts to the bare essentials.
 - The majority of models can be exported to [**OpenVINO**](https://www.intel.com/content/www/us/en/developer/tools/openvino-toolkit/overview.html) Intermediate Representation (IR) for accelerated inference on Intel hardware.
@@ -98,7 +97,7 @@ uv pip install "anomalib[cu130]"
 # ROCm support (Linux with AMD GPU)
 uv pip install "anomalib[rocm]"
 
-# Intel XPU support (Linux with Intel GPU)
+# Intel XPU support (Linux/Windows with Intel GPU)
 uv pip install "anomalib[xpu]"
 ```
 
@@ -126,14 +125,17 @@ uv pip install "anomalib[full,cpu]"
 
 Here is a list of available optional dependency groups:
 
-| Extra         | Description                              | Purpose                                     |
-| :------------ | :--------------------------------------- | :------------------------------------------ |
-| `[openvino]`  | Intel OpenVINO optimization              | For accelerated inference on Intel hardware |
-| `[clip]`      | Vision-language models                   | `winclip`                                   |
-| `[vlm]`       | Vision-language model backends           | Advanced VLM features                       |
-| `[loggers]`   | Experiment tracking (wandb, comet, etc.) | For experiment management                   |
-| `[notebooks]` | Jupyter notebook support                 | For running example notebooks               |
-| `[full]`      | All optional dependencies                | All optional features                       |
+| Extra           | Description                              | Purpose                                                                               |
+| :-------------- | :--------------------------------------- | :------------------------------------------------------------------------------------ |
+| `[openvino]`    | Intel OpenVINO optimization              | For accelerated inference on Intel hardware                                           |
+| `[clip]`        | Vision-language models                   | `winclip`                                                                             |
+| `[vlm]`         | Vision-language model backends           | Advanced VLM features                                                                 |
+| `[loggers]`     | Experiment tracking (wandb, comet, etc.) | For experiment management                                                             |
+| `[notebooks]`   | Jupyter notebook support                 | For running example notebooks                                                         |
+| `[video]`       | Video decoding                           | Video datasets such as Avenue                                                         |
+| `[huggingface]` | Hugging Face Hub and safetensors         | Hub-backed models and checkpoints                                                     |
+| `[datasets]`    | Dataset storage extras                   | Formats such as those that need `pyarrow`                                             |
+| `[full]`        | Optional feature dependencies            | `clip`, `datasets`, `openvino`, `loggers`, `notebooks`, `vlm`, `video`, `huggingface` |
 
 </details>
 
@@ -237,7 +239,7 @@ anomalib predict --model anomalib.models.Patchcore \
 anomalib predict --model anomalib.models.Patchcore \
                  --data anomalib.data.MVTecAD \
                  --ckpt_path path/to/model.ckpt \
-                 --return_predictions
+                 --return_predictions true
 ```
 
 > 📘 **Note:** For advanced inference options including Gradio and OpenVINO, check our [Inference Documentation](https://anomalib.readthedocs.io).
@@ -270,20 +272,9 @@ engine.train(Stfpm(), datamodule=MVTecAD())
 anomalib train --model Padim --data MVTecAD --trainer.accelerator xpu --trainer.strategy xpu_single
 ```
 
-# ⚙️ Hyperparameter Optimization
-
-Anomalib supports hyperparameter optimization (HPO) using [Weights & Biases](https://wandb.ai/) and [Comet.ml](https://www.comet.com/).
-
-```bash
-# Run HPO with Weights & Biases
-anomalib hpo --backend WANDB --sweep_config tools/hpo/configs/wandb.yaml
-```
-
-> 📘 **Note:** For detailed HPO configuration, check our [HPO Documentation](https://open-edge-platform.github.io/anomalib/tutorials/hyperparameter_optimization.html).
-
 # 🧪 Experiment Management
 
-Track your experiments with popular logging platforms through [PyTorch Lightning loggers](https://pytorch-lightning.readthedocs.io/en/stable/extensions/logging.html):
+Track your experiments with popular logging platforms through [PyTorch Lightning loggers](https://lightning.ai/docs/pytorch/stable/extensions/logging.html):
 
 - 📊 Weights & Biases
 - 📈 Comet.ml
@@ -296,7 +287,7 @@ Enable logging in your config file to track:
 - Model graphs
 - Test predictions
 
-> 📘 **Note:** For logging setup, see our [Logging Documentation](https://open-edge-platform.github.io/anomalib/tutorials/logging.html).
+> 📘 **Note:** For logging setup, see our [Logging Documentation](https://anomalib.readthedocs.io/en/latest/markdown/guides/reference/loggers/index.html).
 
 # 📊 Benchmarking
 
@@ -313,6 +304,9 @@ anomalib benchmark --config tools/experimental/benchmarking/sample.yaml
 > - [Other Models](src/anomalib/models/)
 
 # Anomalib Studio
+
+> [!IMPORTANT]
+> Anomalib Studio is currently under active development and should be considered a pre-release. Features may change, and some functionality may be incomplete or unstable. We welcome feedback and contributions as we work towards a stable release.
 
 Anomalib Studio is a low/no-code web application that allows users to train and deploy anomaly detection models. It enables users to leverage Anomalib's features in their operational environment. Users can connect USB and IP cameras, or use a folder of images, as input to the training pipeline. The tool allows direct output to their industrial pipelines through ROS messages, MQTT, etc.
 

@@ -1,7 +1,11 @@
 # Copyright (C) 2023-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
-"""Test Helpers - Dataset."""
+"""Test helpers for datasets.
+
+Generator defaults preserve their public test API. Shared fixtures pass 64x64
+shapes explicitly to keep the test suite lightweight.
+"""
 
 from __future__ import annotations
 
@@ -468,6 +472,40 @@ class DummyImageDatasetGenerator(DummyDatasetGenerator):
         # BeanTech AD follows the same convention as MVTec AD.
         self._generate_dummy_mvtecad_dataset(normal_dir="ok", abnormal_dir="ko", mask_suffix="")
 
+    def _generate_dummy_autovi_dataset(self) -> None:
+        """Generate dummy AutoVI dataset following the per-category layout on Zenodo.
+
+        Layout::
+
+            <root>/autovi/<category>/train/good/<image>.png
+            <root>/autovi/<category>/test/good/<image>.png
+            <root>/autovi/<category>/test/<defect>/<image>.png
+            <root>/autovi/<category>/ground_truth/<defect>/<image_stem>/0000.png
+        """
+        dataset_category = "engine_wiring"
+
+        # Train + test normal images.
+        for split in ("train", "test"):
+            path = self.dataset_root / dataset_category / split / "good"
+            num_images = self.num_train if split == "train" else self.num_test
+            for i in range(num_images):
+                self.image_generator.generate_image(
+                    label=LabelName.NORMAL,
+                    image_filename=path / f"{i:03}.png",
+                )
+
+        # Abnormal test images with matching per-image mask subdir.
+        abnormal_dir = self.abnormal_category
+        image_path = self.dataset_root / dataset_category / "test" / abnormal_dir
+        mask_root = self.dataset_root / dataset_category / "ground_truth" / abnormal_dir
+        for i in range(self.num_test):
+            stem = f"{i:03}"
+            self.image_generator.generate_image(
+                label=LabelName.ABNORMAL,
+                image_filename=image_path / f"{stem}.png",
+                mask_filename=mask_root / stem / "0000.png",
+            )
+
     def _generate_dummy_mvtec_3d_dataset(self, ground_truth_dir: str = "gt") -> None:
         """Generate dummy MVTec 3D AD dataset in a temporary directory using the same convention as MVTec AD."""
         # MVTec 3D AD has multiple subcategories within the dataset.
@@ -845,6 +883,34 @@ class DummyImageDatasetGenerator(DummyDatasetGenerator):
 
             ref_df = pd.DataFrame(reference_samples)
             ref_df.to_parquet(datasets_dir / f"reference-{split}.parquet", index=False)
+
+    def _generate_dummy_libad_dataset(
+        self,
+        normal_dir: str = "normal",
+        abnormal_dir: str = "anomaly",
+        image_extension: str = ".tiff",
+    ) -> None:
+        """Generates dummy LIBAD dataset."""
+        dataset_category = "1_wrinkling"
+        modalities = ["A", "B", "L", "X"]
+
+        normal_path = self.dataset_root / dataset_category / normal_dir
+        normal_path.mkdir(parents=True, exist_ok=True)
+        for i in range(self.num_train + self.num_test):
+            label = LabelName.NORMAL
+            sample_id = f"A{i:02}"
+            for mod in modalities:
+                image_filename = normal_path / f"{sample_id}{mod}{image_extension}"
+                self.image_generator.generate_image(label=label, image_filename=image_filename)
+
+        abnormal_path = self.dataset_root / dataset_category / abnormal_dir
+        abnormal_path.mkdir(parents=True, exist_ok=True)
+        for i in range(self.num_test):
+            label = LabelName.ABNORMAL
+            sample_id = f"B{i:02}"
+            for mod in modalities:
+                image_filename = abnormal_path / f"{sample_id}{mod}{image_extension}"
+                self.image_generator.generate_image(label=label, image_filename=image_filename)
 
 
 class DummyVideoDatasetGenerator(DummyDatasetGenerator):

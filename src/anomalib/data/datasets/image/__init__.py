@@ -6,6 +6,7 @@
 This module provides dataset implementations for various image anomaly detection
 datasets:
 
+- ``AutoVIDataset``: AutoVI Dataset for Automotive Visual Defect Inspection
 - ``BMADDataset``: BMAD dataset containing medical images
 - ``BTechDataset``: BTech dataset containing industrial objects
 - ``DatumaroDataset``: Dataset in Datumaro format (Intel Geti™ export)
@@ -26,12 +27,14 @@ Example:
     ... )
 """
 
+from .autovi import AutoVIDataset
 from .bmad import BMADDataset
 from .btech import BTechDataset
 from .datumaro import DatumaroDataset
 from .folder import FolderDataset
 from .kaputt import KaputtDataset
 from .kolektor import KolektorDataset
+from .libad import LIBADDataset
 from .mpdd import MPDDDataset
 from .mvtec_loco import MVTecLOCODataset
 from .mvtecad import MVTecADDataset
@@ -42,6 +45,7 @@ from .vad import VADDataset
 from .visa import VisaDataset
 
 __all__ = [
+    "AutoVIDataset",
     "BMADDataset",
     "BTechDataset",
     "DatumaroDataset",
@@ -56,4 +60,5 @@ __all__ = [
     "TabularDataset",
     "VADDataset",
     "VisaDataset",
+    "LIBADDataset",
 ]

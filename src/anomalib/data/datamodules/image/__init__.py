@@ -6,6 +6,7 @@
 This module contains data modules for loading and processing image datasets for
 anomaly detection. The following data modules are available:
 
+- ``AutoVI``: AutoVI Dataset for Automotive Visual Defect Inspection
 - ``BMAD``: BMAD Dataset for Medical Anomaly Detection
 - ``BTech``: BTech Surface Defect Dataset
 - ``Datumaro``: Dataset in Datumaro format (Intel Geti™ export)
@@ -32,12 +33,14 @@ Example:
 
 from enum import Enum
 
+from .autovi import AutoVI
 from .bmad import BMAD
 from .btech import BTech
 from .datumaro import Datumaro
 from .folder import Folder
 from .kaputt import Kaputt
 from .kolektor import Kolektor
+from .libad import LIBAD
 from .mpdd import MPDD
 from .mvtec_loco import MVTecLOCO
 from .mvtecad import MVTecAD
@@ -53,6 +56,7 @@ class ImageDataFormat(str, Enum):
 
         The following dataset formats are supported:
 
+    - ``AUTOVI``: AutoVI Dataset for Automotive Visual Defect Inspection
     - ``BMAD``: BMAD Dataset for Medical Anomaly Detection
     - ``BTECH``: BTech Surface Defect Dataset
     - ``DATUMARO``: Dataset in Datumaro format
@@ -72,6 +76,7 @@ class ImageDataFormat(str, Enum):
     """
 
     ADAM_3D = "adam_3d"
+    AUTOVI = "autovi"
     BMAD = "bmad"
     BTECH = "btech"
     DATUMARO = "datumaro"
@@ -88,10 +93,12 @@ class ImageDataFormat(str, Enum):
     TABULAR = "tabular"
     VAD = "vad"
     VISA = "visa"
+    LIBAD = "libad"
 
 
 __all__ = [
     "ADAM_3D",
+    "AutoVI",
     "BMAD",
     "BTech",
     "Datumaro",
@@ -106,4 +113,5 @@ __all__ = [
     "Tabular",
     "VAD",
     "Visa",
+    "LIBAD",
 ]
