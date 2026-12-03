@@ -374,6 +374,7 @@ For the full detailed policy on each topic, consult:
 | Adding a datamodule (confinement rules)    | `.agents/skills/anomalib-adding-a-datamodule/SKILL.md` |
 | Docstrings (format and rules)              | `.agents/skills/python-docstrings/SKILL.md`            |
 | Documentation and changelog                | `.agents/skills/docs-changelog/SKILL.md`               |
+| Release preparation                        | `.agents/skills/anomalib-prepare-release/SKILL.md`     |
 | Model README/docs sync                     | `.agents/skills/model-doc-sync/SKILL.md`               |
 | Testing expectations                       | `.agents/skills/testing/SKILL.md`                      |
 | PR workflow and quality gates              | `.agents/skills/pr-workflow/SKILL.md`                  |
