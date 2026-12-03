@@ -15,12 +15,11 @@ bundle on Linux), the same approach used by ``pip``.
 """
 
 import os
+import ssl
 
 from loguru import logger
 
 DISABLE_ENV_VAR = "ANOMALIB_STUDIO_DISABLE_SYSTEM_CERTS"
-
-_injected = False
 
 
 def use_system_certificate_store() -> bool:
@@ -28,7 +27,8 @@ def use_system_certificate_store() -> bool:
 
     Must be called in every process that performs downloads, because
     multiprocessing workers started with ``spawn`` do not inherit the patched
-    ``ssl`` module. Calling it more than once in a process is a no-op.
+    ``ssl`` module. If ``ssl`` is already patched, this is a no-op; if the patch
+    was undone (e.g. by ``truststore.extract_from_ssl()``), it is applied again.
 
     Set the ``ANOMALIB_STUDIO_DISABLE_SYSTEM_CERTS`` environment variable to ``1``
     to keep the default ``certifi`` behaviour.
@@ -36,11 +36,6 @@ def use_system_certificate_store() -> bool:
     Returns:
         bool: ``True`` if the system certificate store is in use, ``False`` otherwise.
     """
-    global _injected  # noqa: PLW0603
-
-    if _injected:
-        return True
-
     if os.environ.get(DISABLE_ENV_VAR, "").strip().lower() in {"1", "true", "yes"}:
         logger.debug(f"System certificate store disabled via {DISABLE_ENV_VAR}")
         return False
@@ -48,11 +43,12 @@ def use_system_certificate_store() -> bool:
     try:
         import truststore  # noqa: PLC0415
 
+        if ssl.SSLContext is truststore.SSLContext:
+            return True
         truststore.inject_into_ssl()
     except Exception as e:
         logger.warning(f"Could not enable the system certificate store, falling back to certifi: {e}")
         return False
 
-    _injected = True
     logger.debug("Using the system certificate store for HTTPS verification")
     return True
