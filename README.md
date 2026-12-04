@@ -31,15 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.8.0 Release!** 🌟
+> 🌟 **Announcing v2.8.1 Release!** 🌟
 >
-> This release adds GRD-Net and the LIBAD dataset, restores MVTec automatic downloads, and fixes export compatibility for several models.
+> This release adds model binding to `Engine`, fixes UniNet export and visualization behavior, and updates dependencies for security.
 >
 > Key Changes
 >
-> - **Models**: Add GRD-Net with optional region-of-interest supervision during training.
-> - **Data**: Add LIBAD, restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and document manual downloads for VAD.
-> - **Exports**: Keep DFM and FRE batch sizes dynamic in OpenVINO, preserve ViT positional interpolation in Torch exports, and fix fused-attention errors during ONNX export.
+> - **Engine**: Bind a model with `Engine(model=...)`. Pass existing constructor arguments such as `callbacks` by keyword because `model` is now the first positional argument.
+> - **Exports and visualization**: Preserve dynamic batch sizes in UniNet exports and clear field overrides when they are set to `None`.
+> - **Dependencies**: Update Pillow and React Router for security fixes.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 

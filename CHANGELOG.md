@@ -16,7 +16,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+## [v2.8.1] - 2026-12-04
+
+### Added
+
+### Removed
+
+### Changed
+
+- 🔧 **engine**: Support binding a model at construction and default `Engine.export()` to OpenVINO. Pass existing constructor arguments by keyword because `model` is now the first positional argument. Engine validation, training, and export can load full checkpoints in paths that disable weights-only loading; use only trusted checkpoints by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3839
+- 🔧 **release**: Restore the development version after the v2.8.0 release by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3972
+- 🔧 **deps**: Refresh lockfiles by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3975
+- 🔒 **deps**: Update Pillow and React Router for security fixes by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3982 and https://github.com/open-edge-platform/anomalib/pull/3981
+- 🔧 **ci**: Upload Windows MSIX packages when an application release candidate is created by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3478
+
+### Deprecated
+
+### Fixed
+
 - 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
+- 🐞 **visualization**: Remove field overrides when their values are set to `None` by @donnadamus in https://github.com/open-edge-platform/anomalib/pull/3037
 
 ## [v2.8.0] - 2026-11-27
 
