@@ -344,8 +344,9 @@ def download_and_extract(root: Path, info: DownloadInfo) -> None:
         if info.url.startswith("http://") or info.url.startswith("https://"):
             partial_file_path = downloaded_file_path.with_name(downloaded_file_path.name + ".part")
             request = Request(info.url, headers={"User-Agent": USER_AGENT})  # noqa: S310
-            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected # noqa: ERA001, E501
             with (
+                # URL scheme is restricted to http(s) above.
+                # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected # noqa: ERA001, E501
                 urlopen(request, timeout=DOWNLOAD_TIMEOUT) as response,  # noqa: S310  # nosec B310
                 partial_file_path.open("wb") as file,
                 DownloadProgressBar(
