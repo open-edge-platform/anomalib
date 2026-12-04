@@ -83,7 +83,7 @@ Set up your development environment to start contributing. This involves install
 
 5. **Check Licensing:** Ensure you own the code or have rights to use it, adhering to appropriate licensing.
 
-6. **Follow Conventional Commits for PR Titles:** We use [Commitizen](https://commitizen-tools.github.io/commitizen/) to enforce conventional commit format for PR titles and branch names. Since we squash merge PRs, individual commit messages can be in any format during development, but your **PR title must follow conventional commit format**.
+6. **Follow Conventional Commits for PR Titles:** PR titles are validated against Conventional Commits (with optional leading emojis) by `.github/scripts/check_pr_title.py`. Since we squash merge PRs, individual commit messages can be in any format during development, but your **PR title must follow conventional commit format**.
 
    :::{dropdown} PR Title Format (Required)
    :icon: git-commit
@@ -111,8 +111,10 @@ Set up your development environment to start contributing. This involves install
    - `build`: Build system changes
    - `ci`: CI configuration changes
    - `chore`: General maintenance
+   - `revert`: Reverting a previous commit
 
-   **Scopes:**
+   **Scopes (optional, any identifier matching `[a-zA-Z0-9_.\-/]+`):**
+   Common scopes include:
    - `data`: Data loading, processing, or augmentation
    - `model`: Model architecture or implementation
    - `metric`: Evaluation metrics
@@ -120,6 +122,7 @@ Set up your development environment to start contributing. This involves install
    - `cli`: Command-line interface
    - `docs`: Documentation
    - `ci`: CI/CD configuration
+   - `deps`: Dependency updates
    - `engine`: Training/inference engine
    - `visualization`: Visualization tools
    - `benchmarking`: Benchmarking tools
@@ -128,11 +131,9 @@ Set up your development environment to start contributing. This involves install
    - `notebooks`: Jupyter notebooks
 
    **Rules:**
-   - The type and scope are case-sensitive
-   - The type must be lowercase
-   - The description should be in present tense
-   - The description should not end with a period
-   - The description should not be in sentence-case, start-case, pascal-case, or upper-case
+   - The `<type>` must be lowercase and one of the allowed types above
+   - The optional `<scope>` is case-sensitive and cannot contain spaces
+   - The description must be non-empty (recommended: lowercase present tense without a trailing period)
 
    **PR Title Examples:**
 
@@ -175,6 +176,7 @@ Set up your development environment to start contributing. This involves install
    - 📦 for `build` (build system changes)
    - 🔧 for `chore` (general maintenance)
    - 🚧 for `ci` (CI/CD configuration)
+   - ⏪ for `revert` (reverting changes)
 
    **Note:** Emojis are completely optional. PR titles without emojis are equally valid.
 
@@ -200,8 +202,6 @@ Set up your development environment to start contributing. This involves install
 
    :::{dropdown} Development Workflow
    :icon: terminal
-   <summary>Using Commitizen</summary>
-   1. Stage your changes and create a commit using Commitizen:
 
    **During Development:**
    Individual commits can use any format for convenience:
@@ -216,19 +216,11 @@ Set up your development environment to start contributing. This involves install
    **Creating the PR:**
    Ensure your PR title follows conventional commit format. The PR title becomes the final commit message when merged.
 
-   **Optional - Using Commitizen for PR titles:**
-   You can use Commitizen to help format your PR titles:
+   **Optional - Validating PR titles locally:**
+   You can run the repo's PR title validator directly:
 
    ```bash
-   # Check if a message follows conventional format
-   echo "feat(model): add transformer architecture" | cz check --commit-msg-file -
-   ```
-
-   **Version Management:**
-   To bump the version based on PR history:
-
-   ```bash
-   cz bump
+   python3 .github/scripts/check_pr_title.py "feat(model): add transformer architecture"
    ```
 
    :::
