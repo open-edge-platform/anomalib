@@ -289,6 +289,20 @@ class TestMEBinPostProcessor:
         assert torch.all((unique == 0) | (unique == 1))
 
     @staticmethod
+    def test_learned_image_threshold_without_normalization() -> None:
+        """Both MEBin inference paths label raw scores using the learned image threshold."""
+        processor = MEBinPostProcessor(enable_normalization=False)
+        processor._image_threshold.fill_(8.0)  # noqa: SLF001
+        processor._pixel_threshold.fill_(6.0)  # noqa: SLF001
+        scores = torch.tensor([7.0, 9.0])
+        batch = ImageBatch(image=torch.zeros(2, 3, 4, 4), pred_score=scores)
+
+        processor.post_process_batch(batch)
+
+        assert batch.pred_label.tolist() == [False, True]
+        assert processor(InferenceBatch(pred_score=scores)).pred_label.tolist() == [False, True]
+
+    @staticmethod
     def test_post_process_batch_with_normalization() -> None:
         """post_process_batch should normalize when stats are available."""
         processor = MEBinPostProcessor(sample_rate=8, min_interval_len=2)

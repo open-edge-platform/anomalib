@@ -95,13 +95,13 @@ class TestPostProcessor:
 
     @staticmethod
     def _fit_without_normalization() -> PostProcessor:
-        """Return a post-processor that learned thresholds of 8 on raw scores."""
+        """Return a post-processor with raw image and pixel thresholds of 8 and 6."""
         scores = torch.tensor([3.0, 4.0, 8.0, 9.0])
         batch = ImageBatch(
             image=torch.rand(4, 3, 4, 4),
             pred_score=scores,
             gt_label=torch.tensor([0, 0, 1, 1]),
-            anomaly_map=scores.reshape(4, 1, 1) * torch.ones(4, 4, 4),
+            anomaly_map=(scores - 2).reshape(4, 1, 1).expand(-1, 4, 4),
             gt_mask=torch.tensor([0, 0, 1, 1]).reshape(4, 1, 1) * torch.ones(4, 4, 4, dtype=torch.long),
         )
         post_processor = PostProcessor(enable_normalization=False)
@@ -112,23 +112,23 @@ class TestPostProcessor:
     def test_learned_threshold_applied_to_batch_without_normalization(self) -> None:
         """Raw scores are compared with the learned threshold, not with the normalized one."""
         post_processor = self._fit_without_normalization()
-        scores = torch.tensor([3.0, 4.0, 8.5, 9.0])
+        scores = torch.tensor([3.0, 7.0, 8.5, 9.0])
         batch = ImageBatch(
             image=torch.rand(4, 3, 4, 4),
             pred_score=scores,
-            anomaly_map=scores.reshape(4, 1, 1) * torch.ones(4, 4, 4),
+            anomaly_map=scores.flip(0).reshape(4, 1, 1).expand(-1, 4, 4),
         )
         post_processor.post_process_batch(batch)
         assert batch.pred_label.tolist() == [False, False, True, True]
-        assert batch.pred_mask.reshape(4, -1).all(dim=1).tolist() == [False, False, True, True]
+        assert batch.pred_mask.reshape(4, -1).all(dim=1).tolist() == [True, True, True, False]
 
     def test_learned_threshold_applied_in_forward_without_normalization(self) -> None:
         """Forward labels raw scores with the learned threshold."""
-        scores = torch.tensor([3.0, 4.0, 8.5, 9.0])
-        anomaly_map = scores.reshape(4, 1, 1) * torch.ones(4, 4, 4)
+        scores = torch.tensor([3.0, 7.0, 8.5, 9.0])
+        anomaly_map = scores.flip(0).reshape(4, 1, 1).expand(-1, 4, 4)
         predictions = self._fit_without_normalization()(InferenceBatch(pred_score=scores, anomaly_map=anomaly_map))
         assert predictions.pred_label.tolist() == [False, False, True, True]
-        assert predictions.pred_mask.reshape(4, -1).all(dim=1).tolist() == [False, False, True, True]
+        assert predictions.pred_mask.reshape(4, -1).all(dim=1).tolist() == [True, True, True, False]
 
     def test_forward_derives_score_from_map_without_normalization(self) -> None:
         """The score derived from the anomaly map is kept when normalization is disabled."""
