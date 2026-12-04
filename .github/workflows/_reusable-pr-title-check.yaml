@@ -11,7 +11,7 @@ on:
       python-version:
         description: "Kept for caller compatibility; uses runner python3"
         type: string
-        default: "3.10"
+        default: "3.11"
 
 permissions: {} # No permissions by default on workflow level
 
