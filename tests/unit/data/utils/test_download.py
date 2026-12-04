@@ -3,12 +3,17 @@
 
 """Tests for download utils."""
 
+import hashlib
 import io
 import tarfile
+import urllib.request
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pytest
+
+from anomalib.data.utils import download
 from anomalib.data.utils.download import extract, is_within_directory
 
 
@@ -134,3 +139,30 @@ class TestExtract:
 
             assert (extract_root / "safe.txt").exists()
             assert not outside_marker.exists()
+
+
+def test_download_and_extract_sends_user_agent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Downloads send an anomalib User-Agent, which Cloudflare-hosted mirrors require, and verify the hash."""
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        archive.writestr("data/file.txt", "ok")
+    data = payload.getvalue()
+    requests: list[urllib.request.Request] = []
+
+    def fake_urlopen(request: urllib.request.Request) -> io.BytesIO:
+        requests.append(request)
+        response = io.BytesIO(data)
+        response.headers = {"Content-Length": str(len(data))}  # type: ignore[attr-defined]
+        return response
+
+    monkeypatch.setattr(download, "urlopen", fake_urlopen)
+    info = download.DownloadInfo(
+        name="dummy",
+        url="https://example.com/dummy.zip",
+        hashsum=hashlib.sha256(data).hexdigest(),
+    )
+
+    download.download_and_extract(tmp_path, info)
+
+    assert requests[0].get_header("User-agent", "").startswith("anomalib/")
+    assert (tmp_path / "data" / "file.txt").read_text() == "ok"

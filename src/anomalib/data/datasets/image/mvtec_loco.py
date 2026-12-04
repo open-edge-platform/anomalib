@@ -48,8 +48,7 @@ IMG_EXTENSIONS = (".png", ".PNG")
 
 DOWNLOAD_INFO = DownloadInfo(
     name="mvtec_loco",
-    url="https://www.mydrive.ch/shares/163663/e972fe04448cd278322578432afeb997/download/430647091-1646846593"
-    "/mvtec_loco_anomaly_detection.tar.xz",
+    url="https://mvtec-datasets.com/datasets/mvtec_loco_anomaly_detection/mvtec_loco_anomaly_detection.tar.xz",
     hashsum="9e7c84dba550fd2e59d8e9e231c929c45ba737b6b6a6d3814100f54d63aae687",
 )
 
