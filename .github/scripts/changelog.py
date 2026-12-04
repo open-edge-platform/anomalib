@@ -83,9 +83,9 @@ def _split_subsections(section_lines: list[str]) -> tuple[list[str], dict[str, l
     return cleaned_preamble, cleaned_subsections
 
 
-def _merge_unreleased_into_section(unreleased_lines: list[str], new_section_lines: list[str]) -> list[str]:
-    """Migrate curated Unreleased entries into ``new_section_lines``, deduplicating by PR URL."""
-    curated_preamble, curated_subsections = _split_subsections(unreleased_lines)
+def _merge_curated_into_section(curated_lines: list[str], new_section_lines: list[str]) -> list[str]:
+    """Merge curated Unreleased or existing release entries into ``new_section_lines``, deduped by PR URL."""
+    curated_preamble, curated_subsections = _split_subsections(curated_lines)
     if (not curated_preamble and not curated_subsections) or not new_section_lines:
         return new_section_lines
 
@@ -160,6 +160,7 @@ def update_changelog_content(existing: str, version: str, new_section: str) -> s
             target_start = idx
 
     if target_start is not None:
+        new_section_lines = _merge_curated_into_section(lines[target_start + 1 : target_end], new_section_lines)
         tail = lines[target_end:]
         while tail and not tail[0].strip():
             tail.pop(0)
@@ -169,7 +170,7 @@ def update_changelog_content(existing: str, version: str, new_section: str) -> s
             updated_lines = [*lines[:target_start], *new_section_lines]
     elif first_release_idx is not None:
         if unreleased_idx is not None:
-            new_section_lines = _merge_unreleased_into_section(
+            new_section_lines = _merge_curated_into_section(
                 lines[unreleased_idx + 1 : first_release_idx],
                 new_section_lines,
             )
@@ -180,7 +181,7 @@ def update_changelog_content(existing: str, version: str, new_section: str) -> s
                 prefix.pop()
         updated_lines = [*prefix, "", *new_section_lines, "", *lines[first_release_idx:]]
     elif unreleased_idx is not None:
-        new_section_lines = _merge_unreleased_into_section(
+        new_section_lines = _merge_curated_into_section(
             lines[unreleased_idx + 1 :],
             new_section_lines,
         )

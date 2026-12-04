@@ -138,8 +138,10 @@ However, make sure to address any pre-commit issues before finalizing your pull 
    - `build`: Build system changes
    - `ci`: CI configuration changes
    - `chore`: General maintenance
+   - `revert`: Reverting a previous commit
 
-   **Scopes:**
+   **Scopes (optional, any identifier matching `[a-zA-Z0-9_.\-/]+`):**
+   Common scopes include:
    - `data`: Data loading, processing, or augmentation
    - `model`: Model architecture or implementation
    - `metric`: Evaluation metrics
@@ -147,6 +149,7 @@ However, make sure to address any pre-commit issues before finalizing your pull 
    - `cli`: Command-line interface
    - `docs`: Documentation
    - `ci`: CI/CD configuration
+   - `deps`: Dependency updates
    - `engine`: Training/inference engine
    - `visualization`: Visualization tools
    - `benchmarking`: Benchmarking tools
@@ -155,11 +158,9 @@ However, make sure to address any pre-commit issues before finalizing your pull 
    - `notebooks`: Jupyter notebooks
 
    **Rules:**
-   - The type and scope are case-sensitive
-   - The type must be lowercase
-   - The description should be in present tense
-   - The description should not end with a period
-   - The description should not be in sentence-case, start-case, pascal-case, or upper-case
+   - The `<type>` must be lowercase and one of the allowed types above
+   - The optional `<scope>` is case-sensitive and cannot contain spaces
+   - The description must be non-empty (recommended: lowercase present tense without a trailing period)
 
    **PR Title Examples:**
 
@@ -202,6 +203,7 @@ However, make sure to address any pre-commit issues before finalizing your pull 
    - 📦 for `build` (build system changes)
    - 🔧 for `chore` (general maintenance)
    - 🚧 for `ci` (CI/CD configuration)
+   - ⏪ for `revert` (reverting changes)
 
    **Note:** Emojis are completely optional. PR titles without emojis are equally valid.
 

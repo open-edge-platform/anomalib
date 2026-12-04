@@ -161,7 +161,7 @@ PYPI_TOKEN: [Production PyPI token]
    ```bash
    git checkout -b chore/release/v1.2.3
    git add pyproject.toml CHANGELOG.md uv.lock application/backend/uv.lock
-   git commit -m "chore(release): prepare v1.2.3"
+   git commit -s -m "chore(release): prepare v1.2.3"
    git push origin chore/release/v1.2.3
    ```
 

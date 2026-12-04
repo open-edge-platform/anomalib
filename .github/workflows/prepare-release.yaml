@@ -1,7 +1,7 @@
 # Prepare Release Workflow
 #
 # Prepares a library release in a single reviewable PR by:
-# 1. Updating [project].version in pyproject.toml and refreshing uv.lock files
+# 1. Updating [project].version in pyproject.toml and CITATION.cff, and refreshing uv.lock files
 # 2. Generating the matching [vX.Y.Z] section in CHANGELOG.md with git-cliff
 #    from Conventional Commit PR titles since the previous lib/v*.*.* tag
 #
@@ -108,6 +108,13 @@ jobs:
               --input "$RUNNER_TEMP/section.md" \
               --changelog CHANGELOG.md
             uv version "$VERSION" --no-sync
+            RELEASE_DATE="$(date -u +%F)"
+            sed -i -E \
+              -e "s/^version: .*/version: $VERSION/" \
+              -e "s/^date-released: .*/date-released: \"$RELEASE_DATE\"/" \
+              CITATION.cff
+            grep -qx "version: $VERSION" CITATION.cff
+            grep -qx "date-released: \"$RELEASE_DATE\"" CITATION.cff
             uv lock --directory application/backend
             uv lock --check
             uv lock --check --directory application/backend
@@ -149,6 +156,7 @@ jobs:
             Prepares `v${{ steps.prepare.outputs.version }}`:
             - Updated `[project].version` in `pyproject.toml` to `${{ steps.prepare.outputs.version }}`
             - Refreshed `uv.lock` and `application/backend/uv.lock`
+            - Updated `version` and `date-released` in `CITATION.cff`
             - Generated `[v${{ steps.prepare.outputs.version }}]` in `CHANGELOG.md` from Conventional Commit PR titles
 
             - Review and polish wording or highlight any breaking-change migration notes before merging.
@@ -159,5 +167,6 @@ jobs:
           add-paths: |
             pyproject.toml
             CHANGELOG.md
+            CITATION.cff
             uv.lock
             application/backend/uv.lock

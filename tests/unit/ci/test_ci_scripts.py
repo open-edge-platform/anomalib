@@ -119,6 +119,8 @@ def test_changelog_update_and_extract_roundtrip(tmp_path: Path) -> None:
     assert "Switch VAD dataset to manual download" not in migrated_notes
     assert "Preserve ViT interpolation in Torch exports" not in migrated_notes
     assert migrated.index("<!-- Release notes are auto-generated") < migrated.index("## [v2.7.2]")
+    # Re-running `update` preserves the migrated curated entries instead of replacing them.
+    assert changelog.update_changelog_content(migrated, "2.7.2", generated) == migrated
 
     notes_file = tmp_path / "notes.md"
     subprocess.run(  # noqa: S603
@@ -174,14 +176,19 @@ def test_extract_repo_changelog_and_rich_markdown() -> None:
     assert "Trailing migration note." in extracted_rich
     assert "Previous release" not in extracted_rich
 
-    replaced = changelog.update_changelog_content(
+    updated = changelog.update_changelog_content(
         rich_changelog,
         "2.8.0",
-        "## [v2.8.0] - 2026-12-02\n\n### Fixed\n\n- Replaced\n",
+        "## [v2.8.0] - 2026-12-02\n\n### Fixed\n\n- Generated\n",
     )
-    assert "Trailing migration note." not in replaced
-    assert "## [v2.7.1] - 2026-11-16" in replaced
-    assert "- Previous release" in replaced
+    updated_notes = changelog.extract_release_notes(updated, "2.8.0")
+    assert "## [v2.8.0] - 2026-12-02" in updated
+    assert "## [v2.8.0] - 2026-12-01" not in updated
+    assert "Trailing migration note." in updated_notes
+    assert "- Example entry inside fenced block\n```" in updated_notes
+    assert "- Generated" in updated_notes
+    assert "## [v2.7.1] - 2026-11-16" in updated
+    assert "- Previous release" in updated
 
     with pytest.raises(ValueError, match="not found"):
         changelog.extract_release_notes(repo_changelog, "9.9.9")
