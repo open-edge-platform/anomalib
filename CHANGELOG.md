@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - 🐞 **openvino**: Evaluate each accuracy-controlled quantization candidate independently and prevent undefined rollback rankings by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3947
+- 🐞 **model**: Use learned thresholds when post-processing normalization is disabled by @Viranshul-P in https://github.com/open-edge-platform/anomalib/pull/3907
 
 ## [v2.8.0] - 2026-11-27
 
