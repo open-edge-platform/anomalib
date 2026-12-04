@@ -290,17 +290,36 @@ class TestMEBinPostProcessor:
 
     @staticmethod
     def test_learned_image_threshold_without_normalization() -> None:
-        """Both MEBin inference paths label raw scores using the learned image threshold."""
-        processor = MEBinPostProcessor(enable_normalization=False)
+        """Learned raw image labels change while MEBin's pixel masks remain unchanged."""
+        processor = MEBinPostProcessor(
+            enable_normalization=False,
+            sample_rate=8,
+            min_interval_len=2,
+            erode=False,
+        )
         processor._image_threshold.fill_(8.0)  # noqa: SLF001
         processor._pixel_threshold.fill_(6.0)  # noqa: SLF001
         scores = torch.tensor([7.0, 9.0])
-        batch = ImageBatch(image=torch.zeros(2, 3, 4, 4), pred_score=scores)
+        maps = torch.zeros(2, 1, 32, 32)
+        maps[:, :, 8:24, 8:24] = torch.tensor([0.9, 0.8])[:, None, None, None]
+        batch = ImageBatch(image=torch.zeros(2, 3, 32, 32), pred_score=scores, anomaly_map=maps)
+        expected_masks, _ = mebin_binarize(
+            maps,
+            sample_rate=processor.sample_rate,
+            min_interval_len=processor.min_interval_len,
+            erode=processor.erode,
+            kernel_size=processor.kernel_size,
+        )
 
         processor.post_process_batch(batch)
+        predictions = processor(InferenceBatch(pred_score=scores, anomaly_map=maps))
 
         assert batch.pred_label.tolist() == [False, True]
-        assert processor(InferenceBatch(pred_score=scores)).pred_label.tolist() == [False, True]
+        assert predictions.pred_label.tolist() == [False, True]
+        assert batch.pred_mask is not None
+        torch.testing.assert_close(batch.pred_mask.unsqueeze(1).to(expected_masks), expected_masks)
+        assert predictions.pred_mask is not None
+        torch.testing.assert_close(predictions.pred_mask.to(expected_masks), expected_masks)
 
     @staticmethod
     def test_post_process_batch_with_normalization() -> None:

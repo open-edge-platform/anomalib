@@ -6,10 +6,12 @@
 from pathlib import Path
 
 import pytest
+import torch
 from jsonargparse import Namespace
 from lightning.pytorch.callbacks import EarlyStopping
 from torchvision.transforms.v2 import Compose, Normalize, Resize
 
+from anomalib.data import ImageBatch
 from anomalib.pipelines.tiled_ensemble.components.utils import NormalizationStage
 from anomalib.pipelines.tiled_ensemble.components.utils.ensemble_tiling import EnsembleTiler, TileCollater
 from anomalib.pipelines.tiled_ensemble.components.utils.helper_functions import (
@@ -79,6 +81,36 @@ class TestHelperFunctions:
             assert model.post_processor.enable_normalization
         else:
             assert not model.post_processor.enable_normalization
+
+    @staticmethod
+    @pytest.mark.parametrize("normalization_stage", [NormalizationStage.NONE, NormalizationStage.IMAGE])
+    def test_tile_postprocessor_uses_raw_thresholds_when_normalization_is_deferred(
+        get_ensemble_config: dict,
+        normalization_stage: NormalizationStage,
+    ) -> None:
+        """Unnormalized tile predictions use their learned thresholds before later ensemble stages."""
+        config = get_ensemble_config
+        model = get_ensemble_model(
+            config["TrainModels"]["model"],
+            normalization_stage=normalization_stage,
+            input_size=config["tiling"]["tile_size"],
+        )
+        post_processor = model.post_processor
+        assert post_processor is not None
+        assert not post_processor.enable_normalization
+        post_processor._image_threshold.fill_(0.8)  # noqa: SLF001
+        post_processor._pixel_threshold.fill_(0.6)  # noqa: SLF001
+
+        scores = torch.tensor([0.6, 0.9])
+        maps = torch.tensor([0.5, 0.9])[:, None, None].expand(-1, 50, 50)
+        batch = ImageBatch(image=torch.zeros(2, 3, 50, 50), pred_score=scores, anomaly_map=maps)
+
+        post_processor.post_process_batch(batch)
+
+        assert batch.pred_label.tolist() == [False, True]
+        assert batch.pred_mask.flatten(1).all(dim=1).tolist() == [False, True]
+        torch.testing.assert_close(batch.pred_score, scores)
+        torch.testing.assert_close(batch.anomaly_map, maps)
 
     @staticmethod
     def test_tiler(get_ensemble_config: dict) -> None:
