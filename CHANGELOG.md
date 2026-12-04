@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- 🐞 **model**: Keep antialiasing in exported pre-processing, so Torch and ONNX exports score images larger than the model input like `Engine.predict` by @varunikarai in https://github.com/open-edge-platform/anomalib/pull/3882
+- 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
 
 ## [v2.8.0] - 2026-11-27
 
