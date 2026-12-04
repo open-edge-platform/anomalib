@@ -10,6 +10,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import ClassVar
 
 import pytest
 
@@ -149,7 +150,8 @@ def test_download_and_extract_sends_user_agent(tmp_path: Path, monkeypatch: pyte
     data = payload.getvalue()
     requests: list[urllib.request.Request] = []
 
-    def fake_urlopen(request: urllib.request.Request) -> io.BytesIO:
+    def fake_urlopen(request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        assert timeout > 0
         requests.append(request)
         response = io.BytesIO(data)
         response.headers = {"Content-Length": str(len(data))}  # type: ignore[attr-defined]
@@ -166,3 +168,23 @@ def test_download_and_extract_sends_user_agent(tmp_path: Path, monkeypatch: pyte
 
     assert requests[0].get_header("User-agent", "").startswith("anomalib/")
     assert (tmp_path / "data" / "file.txt").read_text() == "ok"
+    assert not (tmp_path / "dummy.zip.part").exists()
+
+
+def test_interrupted_download_is_not_reused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A download that fails midway leaves no archive that a later run would treat as complete."""
+
+    class BrokenResponse(io.BytesIO):
+        headers: ClassVar[dict[str, str]] = {}
+
+        @staticmethod
+        def read(_size: int | None = -1) -> bytes:
+            raise TimeoutError
+
+    monkeypatch.setattr(download, "urlopen", lambda *_args, **_kwargs: BrokenResponse())
+    info = download.DownloadInfo(name="dummy", url="https://example.com/dummy.zip", hashsum="0")
+
+    with pytest.raises(TimeoutError):
+        download.download_and_extract(tmp_path, info)
+
+    assert not (tmp_path / "dummy.zip").exists()
