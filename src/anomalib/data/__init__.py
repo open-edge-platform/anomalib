@@ -16,7 +16,6 @@ Example:
     >>> datamodule = MVTecAD(
     ...     root="./datasets/MVTecAD",
     ...     category="bottle",
-    ...     image_size=(256, 256)
     ... )
 """
 
