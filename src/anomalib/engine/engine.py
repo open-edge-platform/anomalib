@@ -403,20 +403,14 @@ class Engine:
     ) -> bool:
         """Check if we need to run validation to collect normalization statistics and thresholds.
 
+        Only zero-shot and few-shot models need this, because they collect their normalization
+        metrics and thresholds from the validation set instead of during training.
+
         If a checkpoint path is provided, we don't need to run validation because we can load the model from the
         checkpoint and use the normalization metrics and thresholds from the checkpoint.
 
-        We need to run validation if the model is configured with normalization enabled, but no normalization metrics
-        have been collected yet. Similarly, we need to run validation if the model is configured with adaptive
-        thresholding enabled, but no thresholds have been computed yet.
-
-        We can only run validation if we have validation data available, so we check if the dataloaders or datamodule
-        are available. If neither is available, we can't run validation.
-
         Args:
             model (AnomalibModule): Model passed to the entrypoint.
-            dataloaders (EVAL_DATALOADERS | None): Dataloaders passed to the entrypoint.
-            datamodule (AnomalibDataModule | None): Lightning datamodule passed to the entrypoint.
             ckpt_path (str | Path | None): Checkpoint path passed to the entrypoint.
 
         Returns:
