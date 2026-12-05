@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- 🚀 **engine**: Automatically attach `LearningRateMonitor` callback when a logger is configured by @jrusbo in https://github.com/open-edge-platform/anomalib/pull/3879
+
 ### Removed
 
 - 💥 **deps**: Drop Python 3.10 support; the minimum supported Python version is now 3.11 by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3943
@@ -19,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
+- 🐞 **model**: Set step interval on learning rate schedulers for EfficientAd, Dinomaly, InpFormer, Uflow, and UniNet by @jrusbo in https://github.com/open-edge-platform/anomalib/pull/3879
 
 ## [v2.8.0] - 2026-11-27
 
