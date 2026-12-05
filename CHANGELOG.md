@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
+- 🐞 **data**: Scale XYXY bounding box coordinates by width and height when resizing non-uniformly by @A-P-S-Bhaidav in https://github.com/open-edge-platform/anomalib/pull/3897
 
 ## [v2.8.0] - 2026-11-27
 
