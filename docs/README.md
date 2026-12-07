@@ -57,17 +57,18 @@ basic bundle. No Node installation or frontend build is required.
 These paths are relative to `docs/source/`. To change a metric, edit `METRICS` in
 `data.py`; it supplies chart controls and category-table labels.
 
-Local builds use bundled historical measurements. Read the Docs fetches the
-published CSV once per build. A network failure uses the bundled measurements
-with a visible fallback notice; invalid CSV fails the build. The download always
-contains the same CSV used for the report. Fresh nightly data appears after the
-next docs build, not on every page visit.
+Every build, local or Read the Docs, fetches the published CSV from
+[Hugging Face](https://huggingface.co/datasets/anomalib/benchmarks) once. If it
+cannot be fetched, the page shows an "unavailable" notice and the build continues;
+invalid CSV fails the build. The download always contains the same CSV used for
+the report. Fresh nightly data appears after the next docs build, not on every
+page visit.
 
-To build against the published data locally:
+To build against a different CSV, override the source URL:
 
 ```bash
 uv run sphinx-build -b html docs/source docs/build/html \
-  -D benchmark_csv_source=https://huggingface.co/datasets/anomalib/benchmarks/resolve/main/results.csv
+  -D benchmark_csv_source=https://example.com/results.csv
 ```
 
 History preserves `run_timestamp` from the nightly pipeline. Older CSVs without

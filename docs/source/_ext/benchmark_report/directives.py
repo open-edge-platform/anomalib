@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 from html import escape
-from pathlib import Path
 
 from docutils import nodes  # type: ignore[import-untyped]
 from sphinx.util.docutils import SphinxDirective
@@ -23,8 +22,7 @@ from .data import (
 
 
 def _load_runs(directive: SphinxDirective) -> list[BenchmarkRun]:
-    directive.env.note_dependency(str(Path(directive.env.srcdir) / directive.config.benchmark_csv_source_fixture))
-    return directive.env.benchmark_report_data[2]
+    return directive.env.benchmark_report_data[1]
 
 
 def _build_row(cells: list[str | nodes.Node]) -> nodes.row:
@@ -82,15 +80,24 @@ class BenchmarkLeaderboardDirective(SphinxDirective):
     def run(self) -> list[nodes.Node]:
         """Emit a ranked table and source notice for each dataset."""
         runs = _load_runs(self)
+        if self.env.benchmark_report_data[0] is None:
+            return [
+                nodes.paragraph(
+                    text="Benchmark results are currently unavailable: they could not be fetched when "
+                    "this documentation was built.",
+                    classes=["benchmark-source"],
+                ),
+            ]
         if not runs:
             return [nodes.paragraph(text="No benchmark results available.")]
 
-        result: list[nodes.Node] = [
-            nodes.paragraph(
-                text=self.env.benchmark_report_data[1],
-                classes=["benchmark-source"],
-            ),
-        ]
+        download = nodes.paragraph(classes=["benchmark-source"])
+        download += nodes.reference(
+            "",
+            "Download the results used in this report (CSV)",
+            refuri="../" * self.env.docname.count("/") + "_static/benchmark-data/results.csv",
+        )
+        result: list[nodes.Node] = [download]
         headers = ["Rank", "Model", *[label for _, label, _ in METRICS], "Categories"]
 
         for dataset in sorted({run.dataset for run in runs}):

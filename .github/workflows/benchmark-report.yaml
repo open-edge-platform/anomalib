@@ -5,7 +5,6 @@ on:
     paths:
       - "docs/source/_ext/benchmark_report/**"
       - "docs/source/_static/benchmark*"
-      - "docs/source/_static/benchmark-data/**"
       - "docs/source/_static/vendor/**"
       - "docs/source/markdown/benchmarks.md"
       - "tests/unit/docs/**"
@@ -40,7 +39,7 @@ jobs:
           version: "0.9.18"
       - name: Offline dashboard and Sphinx integration tests (no model dependencies)
         run: >-
-          uv run --no-project --python 3.12 --with pytest --with sphinx
+          uv run --no-project --python 3.12 --with pytest --with sphinx --with requests
           python -m pytest --confcutdir=tests/unit/docs
           tests/unit/docs/test_benchmark_report.py
       - name: Offline nightly scheduling and publication tests (no GPU or secrets)

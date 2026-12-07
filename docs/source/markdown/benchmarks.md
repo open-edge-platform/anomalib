@@ -35,8 +35,6 @@ Image-only models may omit pixel metrics; unavailable scores display as a dash
 in tables and a gap in charts. Averages include only available measurements.
 These comparisons support manual inspection, not automatic regression alerts.
 
-[Download the results used in this report (CSV)](../_static/benchmark-data/results.csv)
-
 ```{eval-rst}
 .. benchmark-history::
 ```

@@ -10,7 +10,6 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html#project-informatio
 # Copyright (C) 2022-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -49,16 +48,6 @@ extensions = [
     "sphinx.ext.autosectionlabel",
     "benchmark_report",
 ]
-
-# Benchmark report: URL of the nightly results CSV (e.g. a Hugging Face
-# `resolve/main/...` URL). Empty uses the local fixture below, which also
-# serves as the offline/unreachable-URL fallback.
-benchmark_csv_source = (
-    "https://huggingface.co/datasets/anomalib/benchmarks/resolve/main/results.csv"
-    if os.environ.get("READTHEDOCS") == "True"
-    else ""
-)
-benchmark_csv_source_fixture = "_static/benchmark-data/results.csv"
 
 # Enable nbsphinx only if pandoc is available in the environment
 if shutil.which("pandoc"):

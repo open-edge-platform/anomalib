@@ -12,15 +12,13 @@ from dataclasses import dataclass
 from math import isfinite
 from statistics import mean
 from typing import TYPE_CHECKING
-from urllib.error import URLError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
 
+import requests
 from packaging.version import InvalidVersion, Version
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-    from pathlib import Path
 
 # Change these labels/fields to add or remove a displayed metric.
 METRICS = (
@@ -115,22 +113,17 @@ def parse_benchmark_csv(text: str) -> list[BenchmarkRun]:
     return runs
 
 
-def load_csv(source: str, fixture: Path) -> tuple[str, str]:
-    """Fetch configured HTTP(S) data or return the fixture with a visible source notice."""
-    if source:
-        if urlsplit(source).scheme not in {"http", "https"}:
-            msg = "benchmark_csv_source must be an HTTP(S) URL"
-            raise ValueError(msg)
-        try:
-            # URL is trusted docs configuration with an explicitly validated scheme.
-            with urlopen(source, timeout=15) as response:  # noqa: S310 # nosec B310 - validated HTTP(S) config
-                return response.read().decode("utf-8-sig"), "Published benchmark results"
-        except (URLError, TimeoutError, OSError):
-            return (
-                fixture.read_text(encoding="utf-8-sig"),
-                "Offline fallback: bundled historical results (not live data)",
-            )
-    return fixture.read_text(encoding="utf-8-sig"), "Bundled historical results (not live data)"
+def load_csv(source: str) -> str | None:
+    """Fetch the published HTTP(S) CSV, or return ``None`` when it is unreachable."""
+    if urlsplit(source).scheme not in {"http", "https"}:
+        msg = "benchmark_csv_source must be an HTTP(S) URL"
+        raise ValueError(msg)
+    try:
+        response = requests.get(source, timeout=15)
+        response.raise_for_status()
+    except requests.RequestException:
+        return None
+    return response.content.decode("utf-8-sig")
 
 
 def sorted_versions(versions: set[str]) -> list[str]:

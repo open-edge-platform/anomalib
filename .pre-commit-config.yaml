@@ -35,7 +35,8 @@ repos:
     rev: "v1.16.1"
     hooks:
       - id: mypy
-        additional_dependencies: [types-PyYAML, types-setuptools]
+        additional_dependencies:
+          [types-PyYAML, types-setuptools, types-requests]
         exclude: 'tests|^\.semgrep/'
 
   # add bandit for security checks

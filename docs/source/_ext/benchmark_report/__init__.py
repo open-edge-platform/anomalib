@@ -7,9 +7,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sphinx.errors import ExtensionError
+from sphinx.util import logging
 
 from .data import load_csv, parse_benchmark_csv
 from .directives import BenchmarkHistoryDirective, BenchmarkLeaderboardDirective
+
+DEFAULT_CSV_SOURCE = "https://huggingface.co/datasets/anomalib/benchmarks/resolve/main/results.csv"
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
@@ -18,14 +23,16 @@ if TYPE_CHECKING:
 
 def _load_data(app: "Sphinx") -> None:
     """Fetch once per build; both directives and the download share that snapshot."""
-    fixture = Path(app.srcdir) / app.config.benchmark_csv_source_fixture
     try:
-        text, notice = load_csv(app.config.benchmark_csv_source, fixture)
-        runs = parse_benchmark_csv(text)
-    except (OSError, ValueError) as error:
+        text = load_csv(app.config.benchmark_csv_source)
+        runs = [] if text is None else parse_benchmark_csv(text)
+    except ValueError as error:
         msg = f"Could not load benchmark results: {error}"
         raise ExtensionError(msg) from error
-    app.env.benchmark_report_data = (text, notice, runs)
+    if text is None:
+        # Not a warning: -W builds must still succeed when Hugging Face is unreachable.
+        logger.info("Benchmark results unavailable: could not fetch %s", app.config.benchmark_csv_source)
+    app.env.benchmark_report_data = (text, runs)
     app.env.benchmark_report_html = app.builder.format == "html"
 
 
@@ -36,7 +43,7 @@ def _updated_pages(_app: "Sphinx", env: "BuildEnvironment", *_changes: set[str])
 
 def _publish_csv(app: "Sphinx", exception: Exception | None) -> None:
     """Publish the exact CSV used for charts, not an unrelated fallback fixture."""
-    if exception is None and app.builder.format == "html":
+    if exception is None and app.builder.format == "html" and app.env.benchmark_report_data[0] is not None:
         output = Path(app.outdir) / "_static/benchmark-data/results.csv"
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(app.env.benchmark_report_data[0], encoding="utf-8")
@@ -51,8 +58,7 @@ def _chart_assets(app: "Sphinx", pagename: str, *_args: object) -> None:
 
 def setup(app: "Sphinx") -> dict:
     """Register report configuration, directives, and build hooks."""
-    app.add_config_value("benchmark_csv_source", "", "env")
-    app.add_config_value("benchmark_csv_source_fixture", "_static/benchmark-data/results.csv", "env")
+    app.add_config_value("benchmark_csv_source", DEFAULT_CSV_SOURCE, "env")
     app.add_directive("benchmark-leaderboard", BenchmarkLeaderboardDirective)
     app.add_directive("benchmark-history", BenchmarkHistoryDirective)
     app.add_css_file("benchmark-report.css")

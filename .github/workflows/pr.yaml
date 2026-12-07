@@ -60,7 +60,7 @@ name: PR Checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: ["main", "feature/**", "release/**", "feat/benchmark-dashboard"]
+    branches: ["main", "feature/**", "release/**"]
   merge_group:
     branches: [main]
 

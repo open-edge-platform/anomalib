@@ -93,6 +93,7 @@ docs = [
     "myst-parser[linkify]",
     "nbsphinx",
     "pandoc",
+    "requests",
     "sphinx",
     "sphinx_autodoc_typehints",
     "sphinx_book_theme",
