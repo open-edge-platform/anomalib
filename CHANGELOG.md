@@ -6,18 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-### Added
+<!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->
+
+## [v2.9.0] - 2026-12-04
 
 ### Removed
 
+- 💥 **deps**: Drop Python 3.10 support; the minimum supported Python version is now 3.11 by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3943
+
 ### Changed
 
-### Deprecated
+- 🔧 **release**: Promote the v2.9.0 feature branch to main by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3993
+- 🔧 **ci**: Automate changelog generation and release versioning, and read the runtime version from package metadata by @samet-akcay in https://github.com/open-edge-platform/anomalib/pull/3954
+- 🔄 **engine**: Allow models to be bound at `Engine` construction and reused by later calls by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3839. Pass `callbacks=` explicitly if you previously passed callbacks as the first positional argument.
+- 🔒 **deps**: Refresh locked Pillow dependencies for security by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3982
+- 🔧 **deps**: Refresh the library lockfile by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3975
+- 🔧 **release**: Restore the development version after v2.8.0, before the move to package metadata, by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3972
 
 ### Fixed
 
 - 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
-- 🐞 **data**: Accept valid dataset split ratios despite floating-point rounding by @A-P-S-Bhaidav in https://github.com/open-edge-platform/anomalib/pull/3945
+- 🐞 **data**: Restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD by switching to mvtec-datasets.com, and discard incomplete archives by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3994
+- 🐞 **visualization**: Clear image field overrides when they are set to `None` by @donnadamus in https://github.com/open-edge-platform/anomalib/pull/3037
 
 ## [v2.8.0] - 2026-11-27
 
