@@ -38,7 +38,7 @@ from .client import D1Client, _to_rgb
 
 logger = logging.getLogger(__name__)
 
-D1_2B_REVISION = "c133b68410b748524c9cb95acafa7b7cf4f9c3d5"
+D1_2B_REVISION = "8d1a2371d74692795ed438fef5c425f2978c80f0"
 
 
 class D1Ad(AnomalibModule):
