@@ -91,9 +91,9 @@ def test_equal_category_weight_and_latest_measurements() -> None:
     """Repeated runs neither overweight categories nor replace newer measurements."""
     runs = data.parse_benchmark_csv(
         csv_text([
-            row(score=0.1, timestamp="2026-10-20_01-00-00"),
-            row(score=0.8, timestamp="2026-10-21_01-00-00"),
-            row(score=1.0, timestamp="2026-10-21_01-00-00"),
+            row(score=0.1, timestamp="2026-10-20-01_00_00"),
+            row(score=0.8, timestamp="2026-10-21-01_00_00"),
+            row(score=1.0, timestamp="2026-10-21-01_00_00"),
             row(category="grid", score=0.5),
         ]),
     )
@@ -106,9 +106,9 @@ def test_timestamped_history_and_gaps() -> None:
     """Nightly runs sharing one version remain separate; absent categories are null."""
     runs = data.parse_benchmark_csv(
         csv_text([
-            row(score=0.9, timestamp="2026-10-20_01-00-00"),
-            row(category="grid", score=0.6, timestamp="2026-10-20_01-00-00"),
-            row(score=0.8, timestamp="2026-10-21_01-00-00"),
+            row(score=0.9, timestamp="2026-10-20-01_00_00"),
+            row(category="grid", score=0.6, timestamp="2026-10-20-01_00_00"),
+            row(score=0.8, timestamp="2026-10-21-01_00_00"),
         ]),
     )
     history = data.category_history(runs, "MVTecAD", "Padim")
@@ -129,7 +129,7 @@ def test_legacy_versions() -> None:
 def test_hundreds_of_runs() -> None:
     """A long history retains every nightly point instead of collapsing by version."""
     runs = data.parse_benchmark_csv(
-        csv_text([row(timestamp=f"2026-10-22_01-{index // 60:02d}-{index % 60:02d}") for index in range(300)]),
+        csv_text([row(timestamp=f"2026-10-22-01_{index // 60:02d}_{index % 60:02d}") for index in range(300)]),
     )
     history = data.category_history(runs, "MVTecAD", "Padim")
     assert len(history["versions"]) == 300
@@ -174,7 +174,7 @@ def test_no_local_file_urls() -> None:
 def build_docs(tmp_path: Path, response: Mock | Exception, builder: str = "html") -> Path:
     """Run a strict isolated Sphinx build with the CSV fetch mocked."""
     source = tmp_path / "source"
-    source.mkdir()
+    source.mkdir(exist_ok=True)
     extension = Path(__file__).resolve().parents[3] / "docs/source/_ext"
     (source / "conf.py").write_text(
         f"import sys\nsys.path.insert(0, {str(extension)!r})\n"
@@ -182,7 +182,7 @@ def build_docs(tmp_path: Path, response: Mock | Exception, builder: str = "html"
         "benchmark_csv_source = 'https://example.test/results.csv'\n",
     )
     (source / "index.rst").write_text("Report\n======\n\n.. toctree::\n\n   markdown/benchmarks\n")
-    (source / "markdown").mkdir()
+    (source / "markdown").mkdir(exist_ok=True)
     (source / "markdown/benchmarks.rst").write_text(
         "Benchmarks\n==========\n\n.. benchmark-leaderboard::\n\n.. benchmark-history::\n",
     )
@@ -235,3 +235,13 @@ def test_sphinx_build_latex(tmp_path: Path) -> None:
     tex = next(output.glob("*.tex")).read_text()
     assert "Padim" in tex
     assert "benchmark-mvtecad-padim" not in tex
+    assert "results.csv" not in tex
+
+
+def test_unavailable_rebuild_removes_stale_csv(tmp_path: Path) -> None:
+    """Rebuilding into existing output while unavailable does not keep serving old measurements."""
+    output = build_docs(tmp_path, Mock(content=csv_text([row()]).encode()))
+    assert (output / "_static/benchmark-data/results.csv").exists()
+    build_docs(tmp_path, data.requests.ConnectionError("offline"))
+    assert "Benchmark results are currently unavailable" in (output / "markdown/benchmarks.html").read_text()
+    assert not (output / "_static/benchmark-data/results.csv").exists()

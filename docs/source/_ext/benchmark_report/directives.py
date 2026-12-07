@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from html import escape
+from typing import TYPE_CHECKING
 
 from docutils import nodes  # type: ignore[import-untyped]
 from sphinx.util.docutils import SphinxDirective
@@ -20,12 +21,15 @@ from .data import (
     sorted_versions,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def _load_runs(directive: SphinxDirective) -> list[BenchmarkRun]:
     return directive.env.benchmark_report_data[1]
 
 
-def _build_row(cells: list[str | nodes.Node]) -> nodes.row:
+def _build_row(cells: Sequence[str | nodes.Node]) -> nodes.row:
     row = nodes.row()
     for cell in cells:
         entry = nodes.entry()
@@ -36,7 +40,7 @@ def _build_row(cells: list[str | nodes.Node]) -> nodes.row:
     return row
 
 
-def _build_table(headers: list[str], rows: list[list[str]]) -> nodes.table:
+def _build_table(headers: list[str], rows: Sequence[Sequence[str | nodes.Node]]) -> nodes.table:
     table = nodes.table(classes=["benchmark-table"])
     tgroup = nodes.tgroup(cols=len(headers))
     table += tgroup
@@ -63,7 +67,7 @@ def _model_id(dataset: str, model: str) -> str:
     return nodes.make_id(f"benchmark-{dataset}-{model}")
 
 
-def _leaderboard_row(rank: int, entry: LeaderboardEntry, dataset: str, *, html: bool) -> list:
+def _leaderboard_row(rank: int, entry: LeaderboardEntry, dataset: str, *, html: bool) -> list[str | nodes.Node]:
     return [
         str(rank),
         # Non-HTML history tables have no model anchors, so links would be dead there.
@@ -92,13 +96,16 @@ class BenchmarkLeaderboardDirective(SphinxDirective):
         if not runs:
             return [nodes.paragraph(text="No benchmark results available.")]
 
-        download = nodes.paragraph(classes=["benchmark-source"])
-        download += nodes.reference(
-            "",
-            "Download the results used in this report (CSV)",
-            refuri="../" * self.env.docname.count("/") + "_static/benchmark-data/results.csv",
-        )
-        result: list[nodes.Node] = [download]
+        result: list[nodes.Node] = []
+        # The CSV is only published next to HTML output.
+        if self.env.benchmark_report_html:
+            download = nodes.paragraph(classes=["benchmark-source"])
+            download += nodes.reference(
+                "",
+                "Download the results used in this report (CSV)",
+                refuri="../" * self.env.docname.count("/") + "_static/benchmark-data/results.csv",
+            )
+            result.append(download)
         headers = ["Rank", "Model", *[label for _, label, _ in METRICS], "Categories"]
 
         for dataset in sorted({run.dataset for run in runs}):

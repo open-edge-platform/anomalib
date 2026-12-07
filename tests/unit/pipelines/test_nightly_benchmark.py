@@ -146,6 +146,16 @@ def test_fresh_complete_valid_output_required(tmp_path: Path) -> None:
         nightly.validate_results(frame)
 
 
+def test_history_timestamps_validated() -> None:
+    """Legacy rows may omit run_timestamp, but malformed values are never republished."""
+    history = pd.DataFrame([result(), result()])
+    history["run_timestamp"] = [STAMP, None]
+    nightly.validate_results(history)
+    history.loc[1, "run_timestamp"] = "bad"
+    with pytest.raises(ValueError, match="run_timestamp"):
+        nightly.validate_results(history)
+
+
 def test_upload_is_idempotent_and_guarded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Retrying published identities is a no-op; new appends guard the snapshot revision."""
     frame = pd.DataFrame([result()])

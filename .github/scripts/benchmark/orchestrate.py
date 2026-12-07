@@ -271,7 +271,8 @@ def validate_results(frame: pd.DataFrame, *, timestamp_required: bool = False) -
     if frame[list(required)].isna().any().any() or frame[list(required)].astype(str).eq("").any().any():
         msg = "Required benchmark fields must not be empty"
         raise ValueError(msg)
-    if timestamp_required and not frame[TIMESTAMP_COL].astype(str).str.fullmatch(FOLDER_TS_PATTERN).all():
+    # Legacy rows may lack a timestamp, but any present value must parse for later selection.
+    if TIMESTAMP_COL in frame and not frame[TIMESTAMP_COL].dropna().astype(str).str.fullmatch(FOLDER_TS_PATTERN).all():
         msg = "Invalid run_timestamp; expected benchmark folder timestamp"
         raise ValueError(msg)
     for column in METRIC_COLUMNS:
@@ -372,6 +373,7 @@ def write_benchmark_config(
 ) -> Path:
     """Write a one-shot anomalib benchmark YAML for the selection."""
     data_init: dict[str, Any] = {
+        # Benchmark grid-search syntax (pipelines/components/utils/grid_search.py): one job per category.
         "category": {"grid": selection.categories},
         "root": str(dataset_root_for(datasets_root, selection.dataset)),
         **selection.model.data_init_args,

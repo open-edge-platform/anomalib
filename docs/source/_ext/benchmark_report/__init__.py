@@ -43,10 +43,15 @@ def _updated_pages(_app: "Sphinx", env: "BuildEnvironment", *_changes: set[str])
 
 def _publish_csv(app: "Sphinx", exception: Exception | None) -> None:
     """Publish the exact CSV used for charts, not an unrelated fallback fixture."""
-    if exception is None and app.builder.format == "html" and app.env.benchmark_report_data[0] is not None:
+    if exception is None and app.builder.format == "html":
         output = Path(app.outdir) / "_static/benchmark-data/results.csv"
+        text = app.env.benchmark_report_data[0]
+        if text is None:
+            # Don't keep serving a previous build's CSV beside the "unavailable" notice.
+            output.unlink(missing_ok=True)
+            return
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(app.env.benchmark_report_data[0], encoding="utf-8")
+        output.write_text(text, encoding="utf-8")
 
 
 def _chart_assets(app: "Sphinx", pagename: str, *_args: object) -> None:
