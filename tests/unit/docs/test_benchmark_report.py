@@ -7,6 +7,8 @@ import csv
 import io
 import json
 import re
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -140,13 +142,36 @@ def test_unavailable() -> None:
         assert data.load_csv("https://example.test/results.csv") is None
 
 
+def test_truncated_response() -> None:
+    """A body shorter than its Content-Length reports unavailable data instead of failing the build."""
+
+    class Truncated(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Length", "1000")
+            self.end_headers()
+            self.wfile.write(b"model.class_path\n")
+            self.close_connection = True
+
+        def log_message(self, *_args: object) -> None:
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Truncated)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert data.load_csv(f"http://127.0.0.1:{server.server_port}/results.csv") is None
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_no_local_file_urls() -> None:
     """Configured remote input accepts only HTTP(S)."""
     with pytest.raises(ValueError, match="HTTP"):
         data.load_csv("file:///etc/passwd")
 
 
-def build_docs(tmp_path: Path, response: Mock | Exception) -> Path:
+def build_docs(tmp_path: Path, response: Mock | Exception, builder: str = "html") -> Path:
     """Run a strict isolated Sphinx build with the CSV fetch mocked."""
     source = tmp_path / "source"
     source.mkdir()
@@ -161,7 +186,7 @@ def build_docs(tmp_path: Path, response: Mock | Exception) -> Path:
     (source / "markdown/benchmarks.rst").write_text(
         "Benchmarks\n==========\n\n.. benchmark-leaderboard::\n\n.. benchmark-history::\n",
     )
-    output = tmp_path / "html"
+    output = tmp_path / builder
     warnings = io.StringIO()
     with docutils_namespace(), patch.object(data.requests, "get", side_effect=[response]):
         app = Sphinx(
@@ -169,7 +194,7 @@ def build_docs(tmp_path: Path, response: Mock | Exception) -> Path:
             str(source),
             str(output),
             str(tmp_path / "doctrees"),
-            "html",
+            builder,
             status=io.StringIO(),
             warning=warnings,
             warningiserror=True,
@@ -202,3 +227,11 @@ def test_sphinx_build_unavailable(tmp_path: Path) -> None:
     assert "Benchmark results are currently unavailable" in html
     assert "results.csv" not in html
     assert not (output / "_static/benchmark-data/results.csv").exists()
+
+
+def test_sphinx_build_latex(tmp_path: Path) -> None:
+    """PDF/LaTeX output renders tables with plain model names instead of dangling anchors."""
+    output = build_docs(tmp_path, Mock(content=csv_text([row()]).encode()), builder="latex")
+    tex = next(output.glob("*.tex")).read_text()
+    assert "Padim" in tex
+    assert "benchmark-mvtecad-padim" not in tex

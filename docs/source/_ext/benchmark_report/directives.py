@@ -63,10 +63,11 @@ def _model_id(dataset: str, model: str) -> str:
     return nodes.make_id(f"benchmark-{dataset}-{model}")
 
 
-def _leaderboard_row(rank: int, entry: LeaderboardEntry, dataset: str) -> list:
+def _leaderboard_row(rank: int, entry: LeaderboardEntry, dataset: str, *, html: bool) -> list:
     return [
         str(rank),
-        nodes.reference("", entry.model, refuri=f"#{_model_id(dataset, entry.model)}"),
+        # Non-HTML history tables have no model anchors, so links would be dead there.
+        nodes.reference("", entry.model, refuri=f"#{_model_id(dataset, entry.model)}") if html else entry.model,
         *[_format_metric(getattr(entry, key)) for key, _, _ in METRICS],
         str(entry.category_count),
     ]
@@ -110,7 +111,10 @@ class BenchmarkLeaderboardDirective(SphinxDirective):
             result.append(rubric)
             result.append(nodes.paragraph(text=f"anomalib {version}"))
 
-            rows = [_leaderboard_row(rank, entry, dataset) for rank, entry in enumerate(entries, start=1)]
+            rows = [
+                _leaderboard_row(rank, entry, dataset, html=self.env.benchmark_report_html)
+                for rank, entry in enumerate(entries, start=1)
+            ]
             result.append(_build_table(headers, rows))
 
         return result
