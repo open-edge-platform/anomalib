@@ -20,7 +20,7 @@ import sys
 import tempfile
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite
 from pathlib import Path
 from typing import Any
@@ -481,7 +481,7 @@ def append_and_upload(
         repo_id=repo_id,
         repo_type="dataset",
         parent_commit=revision,
-        commit_message=f"Append nightly benchmark results ({datetime.now(timezone.utc).strftime('%Y-%m-%d')})",
+        commit_message=f"Append nightly benchmark results ({datetime.now(UTC).strftime('%Y-%m-%d')})",
     )
     logger.info("Uploaded %s rows to %s (%d new).", len(combined), repo_id, len(new_rows))
 
