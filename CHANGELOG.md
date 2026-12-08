@@ -6,20 +6,86 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+<!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->
+
+## [v2.9.0] - 2026-12-04
+
+### Removed
+
+- 💥 **deps**: Drop Python 3.10 support; the minimum supported Python version is now 3.11 by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3943
+
+### Changed
+
+- 🔧 **release**: Promote the v2.9.0 feature branch to main by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3993
+- 🔧 **ci**: Automate changelog generation and release versioning, and read the runtime version from package metadata by @samet-akcay in https://github.com/open-edge-platform/anomalib/pull/3954
+- 🔄 **engine**: Allow models to be bound at `Engine` construction and reused by later calls by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3839. Pass `callbacks=` explicitly if you previously passed callbacks as the first positional argument.
+- 🔒 **deps**: Refresh locked Pillow dependencies for security by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3982
+- 🔧 **deps**: Refresh the library lockfile by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3975
+- 🔧 **release**: Restore the development version after v2.8.0, before the move to package metadata, by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3972
+
+### Fixed
+
+- 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
+- 🐞 **data**: Restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD by switching to mvtec-datasets.com, and discard incomplete archives by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3994
+- 🐞 **visualization**: Clear image field overrides when they are set to `None` by @donnadamus in https://github.com/open-edge-platform/anomalib/pull/3037
+
+## [v2.8.0] - 2026-11-27
+
+### Added
+
+- 🚀 **data**: Add LIBAD dataset by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3800
+- 🚀 **model**: Add GRD-Net with optional training-only ROI supervision, configurable contextual-loss coefficients, generator plateau scheduling, rotation and smoothing, and the model-local GRDNetFolder datamodule by @NickF93 in https://github.com/open-edge-platform/anomalib/pull/3812
+
+### Removed
+
+### Changed
+
+- 🔧 **data**: Switch VAD dataset to manual download pointing to the official Google Drive link by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3949
+- 🔧 **deps**: Refresh library and Studio lockfiles by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3925
+- 🔧 **release**: Restore the development version after the v2.7.1 release by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3934
+- 🔒 **deps**: Update locked Pillow versions for security fixes by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3939 and https://github.com/open-edge-platform/anomalib/pull/3956
+- 🔒 **ci**: Scan container image changes against the base image by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3953
+- 🧪 **data**: Expand fuzz-test coverage for dataset metadata path validation by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3875
+
+### Deprecated
+
+### Fixed
+
+- 🐞 **model**: Preserve dynamic batches in DFM and FRE exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3951
+- 🐞 **data**: Restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3948
+- 🐞 **model**: Preserve ViT positional interpolation when loading Torch exports in a new process without changing unrelated timm models by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3940
+- 🐞 **model**: Fix device-specific fused-attention layout errors during ONNX export by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3936
+- 📚 **docs**: clarify benchmark command availability by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3931
+- 📚 **docs**: Correct OpenSSF badge attribution and links by @yashaskn8 in https://github.com/open-edge-platform/anomalib/pull/3946
+- 🐞 **data**: Fix LIBAD split selection, symlink confinement and dataset docs, and TIFF decoding of planar, bilevel, palette, CMYK and negative-float images by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3960
+- 🐞 **model**: Keep GRD-Net image tiles in the input dtype by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3960
+- 🐞 **ui**: Let fit-to-container zoom bypass interactive zoom limits for large images by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3960
+
+## [v2.7.1] - 2026-11-16
+
 ### Added
 
 ### Removed
 
 ### Changed
 
+- 🔧 **deps**: Refresh root and Studio lockfiles by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3821 and https://github.com/open-edge-platform/anomalib/pull/3848
+- 🔧 **ci**: Update GitHub Actions dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3887
+- 🔒 **deps**: Update MLflow to 3.17.2 for a security fix by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3876
+- 🔒 **deps**: Update Pillow to 13.0.0 for a security fix by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3919
 - 🔧 **data**: Temporarily disable MVTec dataset automatic downloads because upstream URLs return HTTP 404; use manually downloaded datasets until [#3892](https://github.com/open-edge-platform/anomalib/issues/3892) is resolved by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3893
 
 ### Deprecated
 
 ### Fixed
 
+- 🐞 **sampling**: Avoid duplicate coreset indices when feature embeddings repeat by @llllgt in https://github.com/open-edge-platform/anomalib/pull/3838
+- 🐞 **data**: Fix missing-mask path casting and enum split filtering by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3852
 - 🐞 **model**: Keep PatchCore's batch size dynamic when exporting by @varunikarai in https://github.com/open-edge-platform/anomalib/pull/3853
-- 📚 **docs**: Align custom-data, export, benchmark, and Lightning examples with current APIs
+- 📚 **docs**: Expand dataset contribution guidance by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3830
+- 📚 **docs**: Align public API examples and references with current behavior by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3867, https://github.com/open-edge-platform/anomalib/pull/3880, and https://github.com/open-edge-platform/anomalib/pull/3890
+- 📚 **docs**: Clarify changelog entry review requirements by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3899
+- 📚 **docs**: Correct batch types and stale optimizer argument in Lightning step docstrings by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/3929
 
 ## [v2.7.0] - 2026-10-06
 

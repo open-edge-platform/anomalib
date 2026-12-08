@@ -11,19 +11,12 @@ repos:
       # list of supported hooks: https://pre-commit.com/hooks.html
       - id: trailing-whitespace
       - id: end-of-file-fixer
-        exclude: "docs/source/examples"
+        exclude: docs/source/examples
       - id: check-yaml
       - id: check-added-large-files
         exclude: '(^|/).*\.lock$' # Exclude lock files (uv.lock, package-lock.json, etc.)
       - id: debug-statements
       - id: detect-private-key
-
-  - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.8.3
-    hooks:
-      # Only enforce branch naming, not commit messages (since we validate PR titles instead)
-      - id: commitizen-branch
-        stages: [pre-push]
 
   # Ruff version.
   - repo: https://github.com/charliermarsh/ruff-pre-commit
