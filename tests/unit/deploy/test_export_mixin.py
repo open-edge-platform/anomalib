@@ -357,6 +357,8 @@ def test_dfkde_export_keeps_dynamic_batch(tmp_path: Path) -> None:
         )
         model.model(torch.rand(16, 3, 32, 32))
         model.fit()
+        kde = model.model.classifier.kde_model
+        kde.dataset = kde.dataset.repeat(65, 1)
         images = torch.rand(3, 3, 32, 32)
 
     path = model.to_openvino(tmp_path, input_size=(32, 32))
