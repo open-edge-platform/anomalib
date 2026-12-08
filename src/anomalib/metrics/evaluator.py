@@ -15,13 +15,11 @@ Args:
         Validation metrics. Defaults to ``None``.
     test_metrics (Sequence[AnomalibMetric] | AnomalibMetric | None, optional):
         Test metrics. Defaults to ``None``.
-    compute_on_cpu (bool, optional): Whether to compute metrics on CPU.
+    compute_on_cpu (bool, optional): Whether to offload list-based metric state to CPU on a single device.
         Defaults to ``True``.
 
 Example:
-    >>> from anomalib.metrics import F1Score, AUROC
-    >>> from anomalib.data import ImageBatch
-    >>> import torch
+    >>> from anomalib.metrics import AUROC, Evaluator, F1Score
     >>>
     >>> # Initialize metrics with fields to use from batch
     >>> f1_score = F1Score(fields=["pred_label", "gt_label"])
@@ -29,25 +27,11 @@ Example:
     >>>
     >>> # Create evaluator with test metrics
     >>> evaluator = Evaluator(test_metrics=[f1_score, auroc])
-    >>>
-    >>> # Create sample batch
-    >>> batch = ImageBatch(
-    ...     image=torch.rand(4, 3, 256, 256),
-    ...     pred_label=torch.tensor([0, 0, 1, 1]),
-    ...     gt_label=torch.tensor([0, 0, 1, 1]),
-    ...     pred_score=torch.tensor([0.1, 0.2, 0.8, 0.9])
-    ... )
-    >>>
-    >>> # Update metrics with batch
-    >>> evaluator.on_test_batch_end(None, None, None, batch, 0)
-    >>>
-    >>> # Compute and log metrics at end of epoch
-    >>> evaluator.on_test_epoch_end(None, None)
 
 Note:
-    The evaluator will automatically move metrics to CPU for computation if
-    ``compute_on_cpu=True`` and only one device is used. For multi-GPU training,
-    ``compute_on_cpu`` is automatically set to ``False``.
+    TorchMetrics offloads only list-based state after each metric update. With
+    multiple devices, the evaluator skips enabling offload and leaves its
+    ``compute_on_cpu`` setting unchanged.
 """
 
 import logging
@@ -76,20 +60,17 @@ class Evaluator(nn.Module, Callback):
     that logs a default set of metrics.
 
     Args:
-        val_metrics (Sequence[AnomalibMetric], optional): Validation metrics.
-            Defaults to ``[]``.
-        test_metrics (Sequence[AnomalibMetric], optional): Test metrics.
-            Defaults to ``[]``.
-        compute_on_cpu (bool, optional): Whether to compute metrics on CPU.
+        val_metrics (AnomalibMetric | Sequence[AnomalibMetric] | None): Validation metrics.
+            Defaults to ``None`` (no validation metrics).
+        test_metrics (AnomalibMetric | Sequence[AnomalibMetric] | None): Test metrics.
+            Defaults to ``None`` (no test metrics).
+        compute_on_cpu (bool): Whether to offload list-based metric state to CPU on a single device.
             Defaults to ``True``.
 
     Examples:
-        >>> from anomalib.metrics import F1Score, AUROC
-        >>> from anomalib.data import ImageBatch
-        >>> import torch
+        >>> from anomalib.metrics import Evaluator, F1Score
         >>>
         >>> f1_score = F1Score(fields=["pred_label", "gt_label"])
-        >>> auroc = AUROC(fields=["pred_score", "gt_label"])
         >>>
         >>> evaluator = Evaluator(test_metrics=[f1_score])
     """
@@ -106,7 +87,7 @@ class Evaluator(nn.Module, Callback):
         self.compute_on_cpu = compute_on_cpu
 
     def setup(self, trainer: Trainer, pl_module: LightningModule, stage: str) -> None:
-        """Move metrics to cpu if ``num_devices == 1`` and ``compute_on_cpu`` is set to ``True``."""
+        """Enable list-state offload for metrics if ``compute_on_cpu`` is true and the trainer uses one device."""
         del pl_module, stage  # Unused arguments.
         if trainer.num_devices > 1:
             if self.compute_on_cpu:
