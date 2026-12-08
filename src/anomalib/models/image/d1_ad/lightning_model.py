@@ -115,7 +115,7 @@ class D1Ad(AnomalibModule):
             if len(paths) < self.k_shot:
                 msg = f"k_shot={self.k_shot} needs at least {self.k_shot} training images, found {len(paths)}."
                 raise ValueError(msg)
-            selected = random.Random(self.seed).sample(paths, self.k_shot)  # noqa: S311
+            selected = random.Random(self.seed).sample(paths, self.k_shot)  # noqa: S311  # nosec B311
             logger.info("Using reference images: %s", selected)
             self.references = [_to_rgb(path) for path in selected]
 
