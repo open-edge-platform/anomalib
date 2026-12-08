@@ -14,11 +14,11 @@ For any problems refer to [Issues](https://github.com/open-edge-platform/anomali
 
 ## Training
 
-You can train a tiled ensemble using the training script located inside `tools/tiled_ensemble` directory:
+The training script trains a tiled ensemble, then evaluates it using the checkpoints from that run:
 
 ```{code-block} bash
 
-python tools/tiled_ensemble/train_ensemble.py \
+python tools/tiled_ensemble/train.py \
     --config tools/tiled_ensemble/ens_config.yaml
 ```
 
@@ -27,7 +27,7 @@ You can modify these parameters in the [config file](#ensemble-configuration).
 
 ## Evaluation
 
-After training, you can evaluate the tiled ensemble on test data using:
+To evaluate an existing run on test data, use:
 
 ```{code-block} bash
 
