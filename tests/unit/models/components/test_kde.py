@@ -42,3 +42,14 @@ def test_kde_inference_bounds_intermediate_memory() -> None:
 
     peak_operation_bytes = max(event.cpu_memory_usage for event in profiler.events() if event.name == "aten::sub")
     assert peak_operation_bytes < full_intermediate_bytes // 2
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+def test_kde_low_precision_does_not_overflow_reduction(dtype: torch.dtype) -> None:
+    """Finite low-precision kernel values must not overflow during accumulation."""
+    kde = GaussianKDE()
+    kde.dataset = torch.zeros(2051, 2, dtype=dtype)
+    kde.bw_transform = torch.eye(2, dtype=dtype)
+    kde.norm = torch.tensor(100.0, dtype=dtype)
+
+    torch.testing.assert_close(kde(torch.zeros(3, 2, dtype=dtype)), torch.full((3,), 100.0))

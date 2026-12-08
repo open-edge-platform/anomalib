@@ -82,12 +82,16 @@ class GaussianKDE(DynamicBufferMixin):
         """
         features = torch.matmul(features, self.bw_transform)
 
-        density_sum = features.new_zeros(features.shape[0])
+        density_sum = 0
         for points in self.dataset.split(1024):
             squared_distances = ((points - features[:, None, :]) ** 2).sum(dim=-1)
-            density_sum = density_sum + (torch.exp(-squared_distances / 2) * self.norm).sum(dim=-1)
+            densities = torch.exp(-squared_distances / 2) * self.norm
+            accumulation_dtype = (
+                torch.float32 if densities.dtype in {torch.float16, torch.bfloat16} else densities.dtype
+            )
+            density_sum = density_sum + densities.sum(dim=-1, dtype=accumulation_dtype)
         # Preserve the dtype of the original accumulator for double inputs.
-        return (density_sum / self.dataset.shape[0]).to(dtype=torch.get_default_dtype())
+        return (density_sum / self.dataset.shape[0]).to(densities.dtype).to(dtype=torch.get_default_dtype())
 
     def fit(self, dataset: torch.Tensor) -> None:
         """Fit the KDE model to the input dataset.
