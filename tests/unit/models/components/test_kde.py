@@ -12,11 +12,12 @@ from anomalib.models.components.stats import GaussianKDE
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
 @pytest.mark.parametrize("batch_size", [1, 3])
-def test_kde_large_bank_matches_per_sample_reference(dtype: torch.dtype, batch_size: int) -> None:
-    """Multiple bank chunks preserve the original per-sample density calculation."""
+@pytest.mark.parametrize("bank_size", [1023, 1024, 1025, 2051])
+def test_kde_large_bank_matches_per_sample_reference(dtype: torch.dtype, batch_size: int, bank_size: int) -> None:
+    """Bank chunks preserve the original per-sample density calculation."""
     generator = torch.Generator().manual_seed(42)
     kde = GaussianKDE()
-    kde.dataset = torch.randn(2051, 16, generator=generator, dtype=dtype)
+    kde.dataset = torch.randn(bank_size, 16, generator=generator, dtype=dtype)
     kde.bw_transform = torch.eye(16, dtype=dtype)
     kde.norm = torch.tensor(0.7, dtype=dtype)
     features = torch.randn(batch_size, 16, generator=generator, dtype=dtype)
