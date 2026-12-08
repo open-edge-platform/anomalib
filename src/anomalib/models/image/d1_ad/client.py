@@ -12,8 +12,14 @@ from pathlib import Path
 from typing import Any
 
 import torch
+from lightning_utilities.core.imports import module_available
 from packaging.version import Version
 from PIL import Image
+
+if module_available("transformers"):
+    import transformers
+else:
+    transformers = None
 
 MIN_TRANSFORMERS_VERSION = "5.19"
 INSTALL_HINT = (
@@ -69,9 +75,7 @@ class D1Client:
         if self.model is not None:
             return
         _check_transformers()
-        from transformers import AutoModel
-
-        self.model = AutoModel.from_pretrained(
+        self.model = transformers.AutoModel.from_pretrained(
             self.model_name,
             revision=self.revision,
             trust_remote_code=True,
