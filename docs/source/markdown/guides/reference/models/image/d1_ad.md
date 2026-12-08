@@ -6,6 +6,30 @@ anomaly score. In few-shot mode, `k_shot` normal training images are shown befor
 The model gives image-level scores only (no anomaly maps). It needs `transformers>=5.19`, and the d1 weights use the
 LFM Open License v1.0. See the model README for benchmark results.
 
+## Architecture
+
+```{eval-rst}
+.. image:: ../../../../../images/d1_ad/architecture.png
+    :alt: D1-AD Architecture
+```
+
+## Sample Results
+
+The 2 reference images d1 sees, then a normal and a defective test image with d1's P(yes) and the label at the 0.5
+threshold. The MVTec AD 2 walnut defect is missed.
+
+```{eval-rst}
+.. image:: ../../../../../images/d1_ad/results/0.png
+```
+
+```{eval-rst}
+.. image:: ../../../../../images/d1_ad/results/1.png
+```
+
+```{eval-rst}
+.. image:: ../../../../../images/d1_ad/results/2.png
+```
+
 ```{eval-rst}
 .. automodule:: anomalib.models.image.d1_ad.lightning_model
    :members:

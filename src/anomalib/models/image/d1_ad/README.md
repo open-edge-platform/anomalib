@@ -18,6 +18,10 @@ The anomaly score is d1's raw P(yes); it is not rescaled. An image is labelled a
 `threshold` (0.5 by default). The model does not produce anomaly maps, and it cannot be exported to ONNX, OpenVINO
 or Torch.
 
+## Architecture
+
+![D1-AD Architecture](/docs/source/images/d1_ad/architecture.png "D1-AD Architecture")
+
 ## Installation
 
 D1-AD needs `transformers>=5.19`:
@@ -142,3 +146,15 @@ Takeaways from these runs:
 | 1-shot | 0.390 | 0.000 | 0.298  |    0.450    | 0.022 |    0.847    | 0.848 |   0.021   |  0.636  |
 | 2-shot | 0.302 | 0.000 | 0.211  |    0.065    | 0.065 |    0.628    | 0.791 |   0.000   |  0.657  |
 | 4-shot | 0.290 | 0.000 | 0.233  |    0.000    | 0.000 |    0.676    | 0.712 |   0.000   |  0.696  |
+
+### Sample Results
+
+Each figure shows the 2 reference images d1 sees, then the first normal and the first defective test image of the
+category with d1's P(yes) and the resulting label at the 0.5 threshold. The MVTec AD 2 walnut is a miss: the defect
+is scored 0.45 and labelled normal.
+
+![Sample Result 1](/docs/source/images/d1_ad/results/0.png "Sample Result 1")
+
+![Sample Result 2](/docs/source/images/d1_ad/results/1.png "Sample Result 2")
+
+![Sample Result 3](/docs/source/images/d1_ad/results/2.png "Sample Result 3")
