@@ -252,6 +252,14 @@ triton-xpu = [
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 # RUFF CONFIGURATION                                                          #
+[tool.pydoclint]
+style = "google"
+arg-type-hints-in-docstring = true
+check-return-types = false
+skip-checking-short-docstrings = true
+baseline = ".pydoclint-baseline.txt"
+auto-regenerate-baseline = true
+
 [tool.ruff]
 # Enable preview features
 preview = true
