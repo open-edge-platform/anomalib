@@ -34,9 +34,30 @@ pip install "transformers>=5.19"
 ```
 
 The weights (about 4 GB) and the model code are downloaded from Hugging Face on first use. The model code runs with
-`trust_remote_code=True`, pinned to a fixed `revision` by default. The d1 weights are released under the
-[LFM Open License v1.0](https://huggingface.co/LiquidAI/d1-2B/blob/main/LICENSE), not under anomalib's Apache-2.0
-license. Check that the license fits your use before using the model.
+`trust_remote_code=True`, pinned to a fixed `revision` by default.
+
+## License
+
+The d1 weights and model code are released by Liquid AI under the
+[LFM Open License v1.0](https://huggingface.co/LiquidAI/d1-2B/blob/8d1a2371d74692795ed438fef5c425f2978c80f0/LICENSE),
+not under anomalib's Apache-2.0 license. In short:
+
+- **Research and non-commercial use** is free, with no revenue limit.
+- **Commercial use** is allowed only if your organization, counted together with the entities it controls or is
+  controlled by, has less than 10 million US dollars in annual revenue. Above that, commercial use is not covered by
+  the license; you need a separate agreement with Liquid AI.
+- **Redistribution** of the weights, or of a modified or fine-tuned version, is allowed if you include a copy of the
+  license, mark the files you changed, and keep the existing copyright and attribution notices.
+- **Patents:** the license includes a patent grant, which ends if you sue claiming that the model infringes a patent.
+  The whole license ends if you break its terms, and you must then delete your copies.
+- **Compatibility with anomalib:** anomalib does not ship or redistribute the d1 weights. They are downloaded from
+  Hugging Face when the model first runs. The `D1Ad` code only calls d1's interfaces, which the LFM license does not
+  count as a derivative work, so anomalib's code, including `D1Ad`, stays under Apache-2.0. Running `D1Ad` means you
+  use the d1 weights, so their license applies to you, and a product that ships anomalib together with the d1
+  weights must follow both licenses. Because of the revenue limit, the LFM license is more restrictive than
+  Apache-2.0 and is not an OSI-approved open-source license.
+
+This is a summary, not legal advice. Read the full license before you use d1 commercially.
 
 ## Usage
 
