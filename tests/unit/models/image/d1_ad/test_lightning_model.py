@@ -72,6 +72,24 @@ def test_question_without_category(tmp_path: Path) -> None:
     assert "a bolt show" in _setup(D1Ad(class_name="bolt"), _datamodule(tmp_path, 0)).question
 
 
+def test_reuse_on_another_category(tmp_path: Path) -> None:
+    """Reusing one model on a second datamodule picks up its category and references."""
+    model = D1Ad(k_shot=1)
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    first = _datamodule(tmp_path / "a", 3, category="bottle")
+    second = _datamodule(tmp_path / "b", 3, category="metal_nut")
+    for path in second.train_data.samples.image_path:
+        Image.new("RGB", (8, 8), (0, 200, 0)).save(path)
+
+    _setup(model, first)
+    first_refs = [image.tobytes() for image in model.references]
+    _setup(model, second)
+
+    assert "normal metal nut samples" in model.question
+    assert [image.tobytes() for image in model.references] != first_refs
+
+
 def test_reference_sampling_is_seeded(tmp_path: Path) -> None:
     """Same seed gives the same references; another seed gives others."""
     datamodule = _datamodule(tmp_path, 10)

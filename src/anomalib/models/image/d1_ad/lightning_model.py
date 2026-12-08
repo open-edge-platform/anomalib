@@ -93,7 +93,7 @@ class D1Ad(AnomalibModule):
         self.class_name = class_name
         self.seed = seed
         self.references: list = []
-        self._is_setup = False
+        self._question_name = class_name or "object"
 
     def setup(self, stage: str) -> None:
         """Resolve the class name and sample the reference images.
@@ -105,12 +105,10 @@ class D1Ad(AnomalibModule):
             ValueError: If ``k_shot`` is larger than the number of training images, or there are none.
         """
         del stage
-        if self._is_setup:
-            return
         datamodule = self._trainer.datamodule if self._trainer is not None else None
-        if self.class_name is None:
-            category = getattr(datamodule, "category", None)
-            self.class_name = category.replace("_", " ") if category else "object"
+        category = getattr(datamodule, "category", None)
+        self._question_name = self.class_name or (category.replace("_", " ") if category else "object")
+        self.references = []
         if self.k_shot:
             train_data = getattr(datamodule, "train_data", None)
             paths = sorted(map(str, train_data.samples.image_path)) if train_data is not None else []
@@ -120,12 +118,11 @@ class D1Ad(AnomalibModule):
             selected = random.Random(self.seed).sample(paths, self.k_shot)  # noqa: S311
             logger.info("Using reference images: %s", selected)
             self.references = [_to_rgb(path) for path in selected]
-        self._is_setup = True
 
     @property
     def question(self) -> str:
         """Yes/no question asked about each test image."""
-        name = self.class_name or "object"
+        name = self._question_name
         if self.k_shot:
             return (
                 f"The first {self.k_shot} pictures show normal {name} samples. "
