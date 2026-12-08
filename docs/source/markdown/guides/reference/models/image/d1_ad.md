@@ -13,6 +13,10 @@ LFM Open License v1.0. See the model README for benchmark results.
     :alt: D1-AD Architecture
 ```
 
+A 2-shot example on MVTec AD bottle. The vision encoder and projector turn each picture into image tokens. The
+LFM3 backbone reads the image tokens and the question tokens in one forward pass. The logits at the answer slot for
+the yes and no tokens give P(yes), which is the anomaly score. No text is generated and no weights are trained.
+
 ## Sample Results
 
 The 2 reference images d1 sees, then a normal and a defective test image with d1's P(yes) and the label at the 0.5

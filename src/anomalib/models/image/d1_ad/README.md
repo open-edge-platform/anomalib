@@ -22,6 +22,10 @@ or Torch.
 
 ![D1-AD Architecture](/docs/source/images/d1_ad/architecture.png "D1-AD Architecture")
 
+A 2-shot example on MVTec AD bottle. The vision encoder and projector turn each picture into image tokens. The
+LFM3 backbone reads the image tokens and the question tokens in one forward pass. The logits at the answer slot for
+the yes and no tokens give P(yes), which is the anomaly score. No text is generated and no weights are trained.
+
 ## Installation
 
 D1-AD needs `transformers>=5.19`:
