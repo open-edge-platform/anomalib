@@ -29,9 +29,9 @@ authors:
     family-names: Genc
     email: utku.genc@intel.com
     affiliation: Intel
-version: 2.8.0
+version: 2.9.0
 doi: https://doi.org/10.48550/arXiv.2202.08341
-date-released: "2026-11-27"
+date-released: "2026-12-04"
 references:
   - type: article
     authors:
