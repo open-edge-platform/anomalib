@@ -31,15 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.8.0 Release!** 🌟
+> 🌟 **Announcing v2.9.0 Release!** 🌟
 >
-> This release adds GRD-Net and the LIBAD dataset, restores MVTec automatic downloads, and fixes export compatibility for several models.
+> This release raises the minimum supported Python version to 3.11, restores automatic MVTec dataset downloads, and adds model binding to `Engine`.
 >
 > Key Changes
 >
-> - **Models**: Add GRD-Net with optional region-of-interest supervision during training.
-> - **Data**: Add LIBAD, restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and document manual downloads for VAD.
-> - **Exports**: Keep DFM and FRE batch sizes dynamic in OpenVINO, preserve ViT positional interpolation in Torch exports, and fix fused-attention errors during ONNX export.
+> - **Python**: Upgrade to Python 3.11 or newer before installing v2.9.0.
+> - **Engine**: Pass your model to `Engine(model=...)` and reuse it across calls.
+> - **Data and exports**: Restore downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and preserve dynamic batches in UniNet exports.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 

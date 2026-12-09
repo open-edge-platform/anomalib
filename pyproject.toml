@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "anomalib"
-version = "2.8.0"
+version = "2.9.1.dev0"
 readme = "README.md"
 description = "anomalib - Anomaly Detection Library"
 requires-python = ">=3.11"
@@ -252,6 +252,14 @@ triton-xpu = [
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 # RUFF CONFIGURATION                                                          #
+[tool.pydoclint]
+style = "google"
+arg-type-hints-in-docstring = true
+check-return-types = false
+skip-checking-short-docstrings = true
+baseline = ".pydoclint-baseline.txt"
+auto-regenerate-baseline = true
+
 [tool.ruff]
 # Enable preview features
 preview = true
