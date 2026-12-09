@@ -5,8 +5,8 @@
 
 Description:
     This script contains PyTorch Dataset, Dataloader and PyTorch Lightning
-    DataModule for the MVTec LOCO AD dataset. Download and extract the dataset manually
-    before use; automatic downloads are unavailable because the upstream links are broken.
+    DataModule for the MVTec LOCO AD dataset. If the dataset is not on the file system,
+    the script downloads and extracts the dataset and create PyTorch data objects.
 
 License:
     MVTec LOCO AD dataset is released under the Creative Commons
@@ -24,7 +24,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import torch
-from pandas import DataFrame
+from pandas import DataFrame, Series
 from torchvision.transforms.v2 import Transform
 from torchvision.tv_tensors import Mask
 
@@ -48,8 +48,7 @@ IMG_EXTENSIONS = (".png", ".PNG")
 
 DOWNLOAD_INFO = DownloadInfo(
     name="mvtec_loco",
-    url="https://www.mydrive.ch/shares/48237/1b9106ccdfbb09a0c414bd49fe44a14a/download/430647091-1646842701"
-    "/mvtec_loco_anomaly_detection.tar.xz",
+    url="https://mvtec-datasets.com/datasets/mvtec_loco_anomaly_detection/mvtec_loco_anomaly_detection.tar.xz",
     hashsum="9e7c84dba550fd2e59d8e9e231c929c45ba737b6b6a6d3814100f54d63aae687",
 )
 
@@ -270,7 +269,8 @@ def make_dataset(
     )
 
     # assign mask paths to anomalous test images
-    samples["mask_path"] = ""
+    # object dtype: the column later holds lists of mask paths, which pandas 3's str dtype rejects
+    samples["mask_path"] = Series("", index=samples.index, dtype=object)
     samples.loc[
         (samples.split == "test") & (samples.label_index == LabelName.ABNORMAL),
         "mask_path",

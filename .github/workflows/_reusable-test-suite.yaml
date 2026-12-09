@@ -27,7 +27,7 @@
 #    - Artifact creation
 #
 # Required Inputs:
-# - python-version: Python version for tests (default: "3.10")
+# - python-version: Python version for tests (default: "3.11")
 # - test-type: Type of test to run (unit/integration/e2e)
 # - runner: Runner to use for the tests
 # - timeout: Test timeout in minutes
@@ -68,7 +68,7 @@ on:
       python-version:
         description: "Python version to use for tests"
         type: string
-        default: "3.10"
+        default: "3.11"
       test-type:
         description: "Type of test to run (unit/integration/e2e)"
         type: string
@@ -105,7 +105,7 @@ jobs:
     steps:
       - name: Harden the runner (audit all outbound calls)
         if: "!contains(inputs.runner, 'self-hosted')"
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: audit
 

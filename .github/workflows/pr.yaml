@@ -78,7 +78,7 @@ jobs:
     permissions:
       contents: read # Required by the called workflow to checkout the repository
     with:
-      python-version: "3.10"
+      python-version: "3.11"
 
   # Code quality - covers both library (src/) and application/ via prek workspace mode
   quality:
@@ -87,7 +87,7 @@ jobs:
     permissions:
       contents: read # Required by the called workflow to checkout the repository
     with:
-      python-version: "3.10"
+      python-version: "3.11"
 
   # Security scanning
   security:
@@ -114,7 +114,7 @@ jobs:
       contents: read # Required to checkout the repository
     steps:
       - name: Harden the runner (audit all outbound calls)
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: audit
 
@@ -138,6 +138,7 @@ jobs:
               - .pre-commit-config.yaml
               - tox.ini
               - .github/actions/pytest/**
+              - .github/scripts/**
               - .github/workflows/pr.yaml
               - .github/workflows/_reusable-code-quality.yaml
               - .github/workflows/_reusable-test-suite.yaml
@@ -185,7 +186,7 @@ jobs:
     if: always() && !cancelled()
     steps:
       - name: Harden the runner (audit all outbound calls)
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: audit
 
@@ -211,7 +212,7 @@ jobs:
       contents: read # Required to checkout the repository
     steps:
       - name: Harden the runner (audit all outbound calls)
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: audit
 
@@ -251,7 +252,7 @@ jobs:
     if: always() && !cancelled()
     steps:
       - name: Harden the runner (audit all outbound calls)
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: audit
 
