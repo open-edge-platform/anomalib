@@ -11,7 +11,7 @@
 [Notebooks](examples/notebooks) •
 [License](LICENSE)
 
-![python](https://img.shields.io/badge/python-3.10%2B-green)
+![python](https://img.shields.io/badge/python-3.11%2B-green)
 ![pytorch](https://img.shields.io/badge/pytorch-2.10%2B-orange)
 ![lightning](https://img.shields.io/badge/lightning-2.6%2B-blue)
 ![openvino](https://img.shields.io/badge/openvino-2024.0%2B-purple)
@@ -31,15 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.7.0 Release!** 🌟
+> 🌟 **Announcing v2.9.0 Release!** 🌟
 >
-> This minor release adds new models and hardens checkpoint and path handling, while removing APIs scheduled for 2.7.0.
+> This release raises the minimum supported Python version to 3.11, restores automatic MVTec dataset downloads, and adds model binding to `Engine`.
 >
 > Key Changes
 >
-> - **New models**: MH-PatchCore, RAD (retrieval-based), and FoundAD (few-shot).
-> - **Security / API**: Checkpoint loading defaults to `weights_only=True`. When a dataset `root` is set, metadata paths must resolve under that root.
-> - **Removals**: Legacy ONNX exporter (`dynamo=False`) is gone — use `dynamo=True` (default) with `anomalib[openvino]`. Pre-timm ViT checkpoint migration is no longer supported. Minimum PyTorch is 2.10+ (ROCm 2.13+).
+> - **Python**: Upgrade to Python 3.11 or newer before installing v2.9.0.
+> - **Engine**: Pass your model to `Engine(model=...)` and reuse it across calls.
+> - **Data and exports**: Restore downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and preserve dynamic batches in UniNet exports.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 
