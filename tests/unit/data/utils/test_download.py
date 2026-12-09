@@ -3,12 +3,18 @@
 
 """Tests for download utils."""
 
+import hashlib
 import io
 import tarfile
+import urllib.request
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import ClassVar
 
+import pytest
+
+from anomalib.data.utils import download
 from anomalib.data.utils.download import extract, is_within_directory
 
 
@@ -134,3 +140,51 @@ class TestExtract:
 
             assert (extract_root / "safe.txt").exists()
             assert not outside_marker.exists()
+
+
+def test_download_and_extract_sends_user_agent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Downloads send an anomalib User-Agent, which Cloudflare-hosted mirrors require, and verify the hash."""
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        archive.writestr("data/file.txt", "ok")
+    data = payload.getvalue()
+    requests: list[urllib.request.Request] = []
+
+    def fake_urlopen(request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        assert timeout > 0
+        requests.append(request)
+        response = io.BytesIO(data)
+        response.headers = {"Content-Length": str(len(data))}  # type: ignore[attr-defined]
+        return response
+
+    monkeypatch.setattr(download, "urlopen", fake_urlopen)
+    info = download.DownloadInfo(
+        name="dummy",
+        url="https://example.com/dummy.zip",
+        hashsum=hashlib.sha256(data).hexdigest(),
+    )
+
+    download.download_and_extract(tmp_path, info)
+
+    assert requests[0].get_header("User-agent", "").startswith("anomalib/")
+    assert (tmp_path / "data" / "file.txt").read_text() == "ok"
+    assert not (tmp_path / "dummy.zip.part").exists()
+
+
+def test_interrupted_download_is_not_reused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A download that fails midway leaves no archive that a later run would treat as complete."""
+
+    class BrokenResponse(io.BytesIO):
+        headers: ClassVar[dict[str, str]] = {}
+
+        @staticmethod
+        def read(_size: int | None = -1) -> bytes:
+            raise TimeoutError
+
+    monkeypatch.setattr(download, "urlopen", lambda *_args, **_kwargs: BrokenResponse())
+    info = download.DownloadInfo(name="dummy", url="https://example.com/dummy.zip", hashsum="0")
+
+    with pytest.raises(TimeoutError):
+        download.download_and_extract(tmp_path, info)
+
+    assert not (tmp_path / "dummy.zip").exists()
