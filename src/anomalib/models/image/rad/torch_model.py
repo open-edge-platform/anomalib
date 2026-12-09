@@ -429,12 +429,12 @@ class RadModel(DynamicBufferMixin, nn.Module):
         """Fuse multi-layer patch scores of images matched against their retrieved neighbors.
 
         Args:
-            patch_list: Test patch features per layer, each (B, L, C).
-            topk_idx: Indices of k nearest training images, (B, k).
-            grid: Patch grid ``(rows, cols)``.
+            patch_list (list[torch.Tensor]): Test patch features per layer, each (B, L, C).
+            topk_idx (torch.Tensor): Indices of k nearest training images, (B, k).
+            grid (tuple[int, int]): Patch grid ``(rows, cols)``.
 
         Returns:
-            Fused patch scores of shape (B, L).
+            torch.Tensor: Fused patch scores of shape (B, L).
         """
         rows, cols = grid
         scores = patch_list[0].new_zeros(topk_idx.shape[0], rows * cols)

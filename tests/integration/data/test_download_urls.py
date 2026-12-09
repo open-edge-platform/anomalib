@@ -28,6 +28,7 @@ from anomalib.data.datamodules.video.avenue import DATASET_DOWNLOAD_INFO as AVEN
 from anomalib.data.datamodules.video.ucsd_ped import DOWNLOAD_INFO as UCSD_INFO
 from anomalib.data.datasets.image.mvtec_loco import DOWNLOAD_INFO as MVTEC_LOCO_INFO
 from anomalib.data.utils import DownloadInfo
+from anomalib.data.utils.download import USER_AGENT
 from anomalib.models.image.cfm.components import POINTMAE_DOWNLOAD_INFO
 from anomalib.models.image.draem.lightning_model import DTD_DOWNLOAD_INFO as DRAEM_DTD_INFO
 from anomalib.models.image.dsr.lightning_model import WEIGHTS_DOWNLOAD_INFO as DSR_WEIGHTS_INFO
@@ -78,7 +79,7 @@ def test_download_url_reachable(download_info: DownloadInfo) -> None:
     def request_status() -> int | None:
         last_status = None
         for method in ("HEAD", "GET"):
-            req = urllib.request.Request(url, method=method)  # noqa: S310
+            req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})  # noqa: S310
             try:
                 resp = urllib.request.urlopen(req, timeout=timeout)  # nosemgrep # noqa: S310
             except HTTPError as exc:
