@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [v2.9.0] - 2026-12-04
 
+- 🚀 **data**: Add MAD-Sim dataset with 20 categories, official splits, and segmentation masks by @andersendsa (issue [#3910](https://github.com/open-edge-platform/anomalib/issues/3910)).
+
 ### Removed
 
 - 💥 **deps**: Drop Python 3.10 support; the minimum supported Python version is now 3.11 by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3943
