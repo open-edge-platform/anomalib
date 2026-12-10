@@ -1,4 +1,4 @@
-# Copyright (C) 2022-2025 Intel Corporation
+# Copyright (C) 2022-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """Gaussian Kernel Density Estimation.
@@ -82,13 +82,16 @@ class GaussianKDE(DynamicBufferMixin):
         """
         features = torch.matmul(features, self.bw_transform)
 
-        estimate = torch.zeros(features.shape[0]).to(features.device)
-        for i in range(features.shape[0]):
-            embedding = ((self.dataset - features[i]) ** 2).sum(dim=1)
-            embedding = torch.exp(-embedding / 2) * self.norm
-            estimate[i] = torch.mean(embedding)
-
-        return estimate
+        density_sum = 0
+        for points in self.dataset.split(1024):
+            squared_distances = ((points - features[:, None, :]) ** 2).sum(dim=-1)
+            densities = torch.exp(-squared_distances / 2) * self.norm
+            accumulation_dtype = (
+                torch.float32 if densities.dtype in {torch.float16, torch.bfloat16} else densities.dtype
+            )
+            density_sum = density_sum + densities.sum(dim=-1, dtype=accumulation_dtype)
+        # Preserve the dtype of the original accumulator for double inputs.
+        return (density_sum / self.dataset.shape[0]).to(densities.dtype).to(dtype=torch.get_default_dtype())
 
     def fit(self, dataset: torch.Tensor) -> None:
         """Fit the KDE model to the input dataset.
