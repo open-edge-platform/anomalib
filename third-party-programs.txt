@@ -86,3 +86,7 @@ terms are listed below.
 18. GRD-Net model (anomalib.models.image.grdnet)
     Copyright (c) 2024-2026 Niccolò Ferrari, https://github.com/NickF93/GRD-Net
     SPDX-License-Identifier: MIT
+
+19. VerdictAD refinement and decision queries (anomalib.models.image.verdict_ad)
+    Shangquan Sun and contributors, https://github.com/sgstq0811/VerdictAD-Jev-AD
+    SPDX-License-Identifier: Apache-2.0
