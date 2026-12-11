@@ -18,14 +18,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 🐞 **model**: Preserve dynamic batch sizes in DFKDE exports so OpenVINO accepts single images and larger batches by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3971
 
-### API Changes
-
-- 🐞 **DFKDE export batch sizes** (#3971): Older OpenVINO artifacts could require a batch of exactly two images. Re-export your fitted `Dfkde` model with v2.9.1 to use batch size 1 or larger batches without changing the export API:
-
-  ```python
-  export_path = model.to_openvino(export_root="exports")
-  ```
-
 ## [v2.9.0] - 2026-12-04
 
 ### Removed
