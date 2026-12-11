@@ -21,10 +21,12 @@ from docutils.parsers.rst import Directive, directives  # type: ignore[import-un
 project_root = Path(__file__).parent.parent.parent
 module_path = project_root / "src"
 examples_path = project_root / "examples"
+ext_path = Path(__file__).parent / "_ext"
 
 # Insert paths to sys.path
 sys.path.insert(0, str(module_path.resolve()))
 sys.path.insert(0, str(project_root.resolve()))
+sys.path.insert(0, str(ext_path.resolve()))
 
 project = "Anomalib"
 copyright = "Intel Corporation"  # noqa: A001
@@ -44,6 +46,7 @@ extensions = [
     "sphinx_copybutton",
     "sphinx.ext.intersphinx",
     "sphinx.ext.autosectionlabel",
+    "benchmark_report",
 ]
 
 # Enable nbsphinx only if pandoc is available in the environment
