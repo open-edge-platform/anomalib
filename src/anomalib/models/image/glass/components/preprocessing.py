@@ -31,7 +31,7 @@ class MeanMapper(torch.nn.Module):
         Returns:
             torch.Tensor: Output tensor of shape (B, D), where D is `preprocessing_dim`.
         """
-        features = features.reshape(len(features), 1, -1)
+        features = features.flatten(1).unsqueeze(1)
         if torch.onnx.is_in_onnx_export() and self._onnx_kernel_size is not None:
             features = f.avg_pool1d(features, kernel_size=self._onnx_kernel_size, stride=self._onnx_kernel_size)
         else:
