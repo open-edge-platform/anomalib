@@ -71,6 +71,10 @@ class BenchmarkJob(Job):
             Defaults to ``None`` (the existing model/Engine defaults). Device selection
             and temporary output directories remain controlled by the benchmark job.
 
+    Raises:
+        ValueError: If ``trainer_params`` sets ``accelerator``, ``devices`` or
+            ``default_root_dir``.
+
     Example:
         >>> from anomalib.data import MVTecAD
         >>> from anomalib.models import Padim
