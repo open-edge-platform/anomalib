@@ -518,7 +518,7 @@ requires-dist = [
     { name = "ollama", marker = "extra == 'vlm'", specifier = ">=0.4.0" },
     { name = "omegaconf", specifier = ">=2.1.1" },
     { name = "onnx", marker = "extra == 'openvino'", specifier = ">=1.16.0" },
-    { name = "onnxscript", marker = "extra == 'openvino'" },
+    { name = "onnxscript", marker = "extra == 'openvino'", specifier = ">=0.7.1" },
     { name = "open-clip-torch", marker = "extra == 'clip'", specifier = ">=2.23.0,<2.26.1" },
     { name = "openai", marker = "extra == 'vlm'" },
     { name = "opencv-python-headless", specifier = ">=4.5.3.56" },
