@@ -121,6 +121,76 @@ class TestReadImage:
         assert torch.isclose(img_tensor.max(), torch.tensor(1.0))
 
     @staticmethod
+    @pytest.mark.parametrize(
+        ("orientation", "expected"),
+        [
+            (1, [[0, 40, 70], [100, 140, 220]]),
+            (2, [[70, 40, 0], [220, 140, 100]]),
+            (3, [[220, 140, 100], [70, 40, 0]]),
+            (4, [[100, 140, 220], [0, 40, 70]]),
+            (5, [[0, 100], [40, 140], [70, 220]]),
+            (6, [[100, 0], [140, 40], [220, 70]]),
+            (7, [[220, 70], [140, 40], [100, 0]]),
+            (8, [[70, 220], [40, 140], [0, 100]]),
+        ],
+    )
+    def test_read_16bit_tiff_orientation(
+        tmp_path: Path,
+        orientation: int,
+        expected: list[list[int]],
+    ) -> None:
+        """Test ``read_image`` applies the TIFF Orientation tag, as the Pillow path does."""
+        test_file = tmp_path / f"orientation_{orientation}.tiff"
+        stored = np.array([[0, 40, 70], [100, 140, 220]], dtype=np.uint16)
+        tifffile.imwrite(
+            test_file,
+            stored,
+            photometric="minisblack",
+            extratags=[(274, "H", 1, orientation, False)],
+            metadata=None,
+            compression="deflate",
+        )
+
+        img = read_image(test_file, as_tensor=False)
+
+        expected_np = np.array(expected, dtype=np.float32) / 65535.0
+        assert img.shape == (*expected_np.shape, 3)
+        for channel in range(3):
+            np.testing.assert_allclose(img[..., channel], expected_np, rtol=0, atol=1e-6)
+
+    @staticmethod
+    def test_read_16bit_tiff_matches_pillow_path(tmp_path: Path) -> None:
+        """Test a 16-bit TIFF decodes to the same pixels as its 8-bit Pillow counterpart."""
+        # Multiples of 257 so the 8-bit counterpart carries exactly the same values.
+        stored = np.array([[0, 10280, 17990], [25700, 35980, 56540]], dtype=np.uint16)
+        orientation = 6
+        extra = [(274, "H", 1, orientation, False)]
+        tiff_16bit = tmp_path / "orientation_16bit.tiff"
+        tiff_8bit = tmp_path / "orientation_8bit.tiff"
+        tifffile.imwrite(
+            tiff_16bit,
+            stored,
+            photometric="minisblack",
+            extratags=extra,
+            metadata=None,
+            compression="deflate",
+        )
+        tifffile.imwrite(
+            tiff_8bit,
+            (stored // 257).astype(np.uint8),
+            photometric="minisblack",
+            extratags=extra,
+            metadata=None,
+            compression="deflate",
+        )
+
+        high_bit_depth = read_image(tiff_16bit, as_tensor=False)
+        pillow_path = read_image(tiff_8bit, as_tensor=False)
+
+        assert high_bit_depth.shape == pillow_path.shape
+        np.testing.assert_allclose(high_bit_depth, pillow_path, rtol=0, atol=1e-6)
+
+    @staticmethod
     def test_read_planar_rgb_tiff(tmp_path: Path) -> None:
         """Test ``read_image`` returns channel-last data for planar 16-bit RGB TIFFs."""
         test_file = tmp_path / "planar.tiff"
