@@ -19,6 +19,8 @@ Args:
         Defaults to ``True``.
 
 Example:
+    >>> import torch
+    >>> from anomalib.data import ImageBatch
     >>> from anomalib.metrics import AUROC, Evaluator, F1Score
     >>>
     >>> # Initialize metrics with fields to use from batch
@@ -27,6 +29,19 @@ Example:
     >>>
     >>> # Create evaluator with test metrics
     >>> evaluator = Evaluator(test_metrics=[f1_score, auroc])
+    >>>
+    >>> # Update the metrics with a batch. Lightning calls this hook during ``Engine.test``.
+    >>> batch = ImageBatch(
+    ...     image=torch.rand(4, 3, 256, 256),
+    ...     pred_label=torch.tensor([0, 0, 1, 1]),
+    ...     gt_label=torch.tensor([0, 0, 1, 1]),
+    ...     pred_score=torch.tensor([0.1, 0.2, 0.8, 0.9]),
+    ... )
+    >>> evaluator.on_test_batch_end(None, None, None, batch, 0)
+    >>>
+    >>> # Compute the metric values. Lightning logs these in ``on_test_epoch_end``.
+    >>> {metric.name: metric.compute().item() for metric in evaluator.test_metrics}
+    {'F1Score': 1.0, 'AUROC': 1.0}
 
 Note:
     TorchMetrics offloads only list-based state after each metric update. With
