@@ -78,6 +78,13 @@ class AnomalyScoreDistribution(Metric):
         self.pixel_mean = torch.empty(0)
         self.pixel_std = torch.empty(0)
 
+    def reset(self) -> None:
+        """Reset the metric state, including the accumulated scores, maps and labels."""
+        super().reset()
+        self.anomaly_maps.clear()
+        self.anomaly_scores.clear()
+        self.labels.clear()
+
     def update(
         self,
         *args,
