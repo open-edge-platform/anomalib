@@ -246,12 +246,42 @@ class LIBAD(AnomalibDataModule):
                 extracted_dir = Path(scratch_dir) / "LIBAD"
                 if extracted_dir.is_dir():
                     for item in extracted_dir.iterdir():
-                        shutil.move(str(item), str(self.root / item.name))
+                        self._move_category(item)
                 else:
                     for item in Path(scratch_dir).iterdir():
                         if item.is_dir() and item.name != "LIBAD.zip":
-                            shutil.move(str(item), str(self.root / item.name))
+                            self._move_category(item)
 
         except HF_DOWNLOAD_ERRORS as exc:
             msg = "Failed to download LIBAD dataset from Hugging Face."
             raise FileNotFoundError(msg) from exc
+
+    def _move_category(self, item: Path) -> None:
+        """Move a downloaded category directory into ``self.root``.
+
+        Only known category names are accepted. An existing destination entry
+        (directory, symlink, or broken symlink) is left untouched and skipped,
+        instead of merging or nesting into it, since ``shutil.move`` would
+        otherwise nest the source inside an existing directory (duplicating
+        samples) or follow a symlink outside ``self.root``. A new destination
+        is confined to ``self.root`` before the move.
+
+        Args:
+            item: Extracted category directory to move.
+
+        Raises:
+            FileNotFoundError: If ``item`` is not a recognized category, or
+                the destination would resolve outside ``self.root``.
+        """
+        if item.name not in CATEGORIES:
+            msg = f"Unexpected entry {item.name!r} in downloaded LIBAD archive."
+            raise FileNotFoundError(msg)
+        root = self.root.resolve()
+        destination = self.root / item.name
+        if destination.is_symlink() or destination.exists():
+            logger.info("Skipping %s: %s already exists.", item.name, destination)
+            return
+        if destination.resolve().parent != root:
+            msg = f"Refusing to install {destination}: it escapes {root}."
+            raise FileNotFoundError(msg)
+        shutil.move(str(item), str(destination))

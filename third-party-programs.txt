@@ -86,3 +86,8 @@ terms are listed below.
 18. GRD-Net model (anomalib.models.image.grdnet)
     Copyright (c) 2024-2026 Niccolò Ferrari, https://github.com/NickF93/GRD-Net
     SPDX-License-Identifier: MIT
+
+19. Plotly.js basic bundle v3.1.0 (docs/source/_static/vendor/plotly-basic-3.1.0.min.js)
+    Copyright (c) 2016-2024 Plotly Technologies Inc., https://github.com/plotly/plotly.js
+    SPDX-License-Identifier: MIT
+    License: docs/source/_static/vendor/plotly-LICENSE

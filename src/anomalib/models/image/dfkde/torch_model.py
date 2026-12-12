@@ -1,4 +1,4 @@
-# Copyright (C) 2022-2025 Intel Corporation
+# Copyright (C) 2022-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """PyTorch model for Deep Feature Kernel Density Estimation (DFKDE).
@@ -111,9 +111,8 @@ class DfkdeModel(nn.Module):
         self.feature_extractor.eval()
         layer_outputs = self.feature_extractor(batch)
         for layer in layer_outputs:
-            batch_size = len(layer_outputs[layer])
             layer_outputs[layer] = F.adaptive_avg_pool2d(input=layer_outputs[layer], output_size=(1, 1))
-            layer_outputs[layer] = layer_outputs[layer].view(batch_size, -1)
+            layer_outputs[layer] = layer_outputs[layer].flatten(1)
         return torch.cat(list(layer_outputs.values())).detach()
 
     def forward(self, batch: torch.Tensor) -> torch.Tensor | InferenceBatch:
