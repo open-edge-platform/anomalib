@@ -35,6 +35,7 @@ from typing import cast
 import timm
 import timm.models.vision_transformer as vit
 import torch
+from timm.models import eva
 from torch import nn
 from torchvision.models.feature_extraction import create_feature_extractor
 
@@ -43,9 +44,8 @@ from .utils import dryrun_find_featuremap_dims
 logger = logging.getLogger(__name__)
 
 
-def _create_pos_embed_without_antialiasing() -> FunctionType:
+def _create_pos_embed_without_antialiasing(original: FunctionType, name: str) -> FunctionType:
     """Reuse timm's method with private interpolation globals and a stable pickle name."""
-    original = vit.VisionTransformer._pos_embed  # noqa: SLF001
     namespace = original.__globals__.copy()
     resampler = namespace.get("resample_abs_pos_embed")
     if resampler is not None:
@@ -53,23 +53,36 @@ def _create_pos_embed_without_antialiasing() -> FunctionType:
     implementation = FunctionType(
         original.__code__,
         namespace,
-        name="_pos_embed_without_antialiasing",
+        name=name,
         argdefs=original.__defaults__,
         closure=original.__closure__,
     )
     implementation.__qualname__ = implementation.__name__
     implementation.__module__ = __name__
     implementation.__kwdefaults__ = original.__kwdefaults__
+    globals()[name] = implementation
     return implementation
 
 
-_pos_embed_without_antialiasing = _create_pos_embed_without_antialiasing()
+_vit_pos_embed_without_antialiasing = _create_pos_embed_without_antialiasing(
+    vit.VisionTransformer._pos_embed,  # noqa: SLF001
+    "_vit_pos_embed_without_antialiasing",
+)
+_eva_pos_embed_without_antialiasing = _create_pos_embed_without_antialiasing(
+    eva.Eva._pos_embed,  # noqa: SLF001
+    "_eva_pos_embed_without_antialiasing",
+)
 
 
 def _disable_pos_embed_antialiasing(model: nn.Module) -> None:
     """Keep the interpolation policy local and pickleable without changing timm classes or globals."""
     if isinstance(model, vit.VisionTransformer) and type(model)._pos_embed is vit.VisionTransformer._pos_embed:  # noqa: SLF001
-        model.__dict__["_pos_embed"] = functools.partial(_pos_embed_without_antialiasing, model)
+        implementation = _vit_pos_embed_without_antialiasing
+    elif isinstance(model, eva.Eva) and type(model)._pos_embed is eva.Eva._pos_embed:  # noqa: SLF001
+        implementation = _eva_pos_embed_without_antialiasing
+    else:
+        return
+    model.__dict__["_pos_embed"] = functools.partial(implementation, model)
 
 
 class TimmFeatureExtractor(nn.Module):
@@ -86,7 +99,7 @@ class TimmFeatureExtractor(nn.Module):
       class/register (prefix) tokens can be prepended and the backbone's final norm
       applied.
 
-    ViT positional embeddings are interpolated without antialiasing, consistently
+    ViT and EVA positional embeddings are interpolated without antialiasing, consistently
     during feature extraction, export, and loading in a fresh process. This
     policy is local to the backbone and does not change other timm models.
 

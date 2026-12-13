@@ -108,15 +108,8 @@ class L2BTAnomalyMapGenerator(nn.Module):
         b, n_tokens = middle_patch.shape[0], middle_patch.shape[1]
         h, w = output_size
 
-        if h % self.patch_size != 0 or w % self.patch_size != 0:
-            msg = (
-                f"output_size ({h}, {w}) must be divisible by patch_size "
-                f"{self.patch_size}. Got remainders "
-                f"({h % self.patch_size}, {w % self.patch_size})."
-            )
-            raise ValueError(msg)
-
-        h_p, w_p = h // self.patch_size, w // self.patch_size
+        h_p = (h + self.patch_size - 1) // self.patch_size
+        w_p = (w + self.patch_size - 1) // self.patch_size
 
         if n_tokens != h_p * w_p:
             msg = (

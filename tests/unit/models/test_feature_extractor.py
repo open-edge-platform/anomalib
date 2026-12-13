@@ -1,7 +1,9 @@
-# Copyright (C) 2022-2025 Intel Corporation
+# Copyright (C) 2022-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """Test feature extractors."""
+
+import functools
 
 import pytest
 import torch
@@ -80,6 +82,28 @@ class TestFeatureExtractor:
         assert model.patch_size == 14
         assert model.num_register_tokens == 4
         assert model.num_prefix_tokens == 5
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("backbone", "patch_size"),
+        [("vit_small_patch14_dinov2", 14), ("vit_small_patch16_dinov3", 16)],
+    )
+    def test_timm_transformer_pos_embed_interpolation(backbone: str, patch_size: int) -> None:
+        """Apply the stable non-antialiased positional embedding path to ViT and EVA backbones."""
+        model = TimmFeatureExtractor(
+            backbone=backbone,
+            layers=["blocks.2", "blocks.9"],
+            pre_trained=False,
+            output_fmt="NLC",
+            norm=False,
+            dynamic_img_size=True,
+        )
+        features = model(torch.rand((1, 3, 336, 336)))
+
+        patched_method = model.feature_extractor.__dict__["_pos_embed"]
+        assert isinstance(patched_method, functools.partial)
+        assert "without_antialiasing" in patched_method.func.__name__
+        assert features["blocks.2"].shape == torch.Size((1, (336 // patch_size) ** 2, model.out_dims[0]))
 
     @staticmethod
     def test_timm_feature_extraction_invalid_output_fmt() -> None:
