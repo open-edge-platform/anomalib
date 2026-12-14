@@ -68,7 +68,7 @@ class KMeans:
                   Shape: ``(n_clusters, n_features)``
 
         Raises:
-            ValueError: If ``n_clusters`` is less than or equal to 0.
+            ValueError: If ``n_clusters`` is less than 1 or larger than the number of samples.
 
         Example:
             >>> kmeans = KMeans(n_clusters=2)
@@ -80,8 +80,15 @@ class KMeans:
         """
         batch_size, _ = inputs.shape
 
-        # Initialize centroids randomly from the data points
-        centroid_indices = torch.randint(0, batch_size, (self.n_clusters,))
+        if self.n_clusters < 1:
+            msg = f"n_clusters must be at least 1, got {self.n_clusters}"
+            raise ValueError(msg)
+        if self.n_clusters > batch_size:
+            msg = f"n_clusters ({self.n_clusters}) must not exceed the number of samples ({batch_size})"
+            raise ValueError(msg)
+
+        # Initialize centroids from distinct, randomly chosen data points
+        centroid_indices = torch.randperm(batch_size, device=inputs.device)[: self.n_clusters]
         self.cluster_centers_ = inputs[centroid_indices].clone()
 
         prev_labels = torch.empty(0, dtype=torch.int64, device=inputs.device)
