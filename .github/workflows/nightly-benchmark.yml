@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   benchmark:
-    runs-on: [self-hosted, anomalib]
+    runs-on: [self-hosted, cuda]
     timeout-minutes: 360
     permissions:
       contents: read
