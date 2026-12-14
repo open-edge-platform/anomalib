@@ -42,11 +42,17 @@ def use_system_certificate_store() -> bool:
 
     try:
         import truststore  # noqa: PLC0415
+    except ImportError as e:
+        logger.warning(f"Could not enable the system certificate store, falling back to certifi: {e}")
+        return False
 
-        if ssl.SSLContext is truststore.SSLContext:
-            return True
+    if ssl.SSLContext is truststore.SSLContext:
+        return True
+    try:
         truststore.inject_into_ssl()
     except Exception as e:
+        # inject_into_ssl() patches ssl before steps that can fail; undo it so we really fall back.
+        truststore.extract_from_ssl()
         logger.warning(f"Could not enable the system certificate store, falling back to certifi: {e}")
         return False
 
