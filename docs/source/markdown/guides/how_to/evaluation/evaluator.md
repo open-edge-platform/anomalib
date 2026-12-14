@@ -99,16 +99,16 @@ model = Patchcore(evaluator=evaluator)
 
 ## Device Management
 
-The Evaluator manages metric computation across devices. By default, the metrics are computed on CPU to save GPU memory. To enforce metric computation on the same device as your model and data, you can set the `compute_on_cpu` argument to `False`. This will also ensure that the internal states of all metric instances will be stored on the same device as the model.
+On a single device, the Evaluator enables TorchMetrics' `compute_on_cpu` setting by default. TorchMetrics moves list-based metric state to the CPU after each update, which can save GPU memory. Tensor-based state and metric modules stay on their existing devices, so this setting does not guarantee that every metric computes on the CPU.
 
 ```python
-# Compute on CPU (default)
+# Enable list-state offload (default)
 evaluator = Evaluator(
     test_metrics=metrics,
     compute_on_cpu=True  # Default
 )
 
-# Compute on same device as model
+# Skip enabling list-state offload
 evaluator = Evaluator(
     test_metrics=metrics,
     compute_on_cpu=False
@@ -116,7 +116,7 @@ evaluator = Evaluator(
 ```
 
 > **Note:**
-> For multi-GPU training, `compute_on_cpu` is automatically set to `False`.
+> With multiple devices, the Evaluator skips enabling offload and leaves its configured `compute_on_cpu` value unchanged.
 
 ## Best Practices
 
@@ -167,7 +167,7 @@ evaluator = Evaluator(
         AUROC(fields=["pred_score", "gt_label"]),
         PRO(fields=["anomaly_map", "gt_mask"]),    # Compute-intensive metric
     ],
-    # Move computation to CPU for large datasets
+    # Offload list-based metric state on a single device
     compute_on_cpu=True
 )
 ```

@@ -131,6 +131,8 @@ jobs:
             test:
               - src/**
               - tests/**
+              - .github/scripts/benchmark/**
+              - .github/workflows/nightly-benchmark.yml
               - examples/**
               - tools/**
               - pyproject.toml
