@@ -4,6 +4,7 @@ import ssl
 import sys
 import types
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 
@@ -19,7 +20,7 @@ def reset_state(monkeypatch: pytest.MonkeyPatch) -> None:
 def _fake_truststore(monkeypatch: pytest.MonkeyPatch, on_inject: Callable[[], None] | None = None) -> list[int]:
     """Install a fake ``truststore`` module and return a list recording injection calls."""
     calls: list[int] = []
-    module = types.ModuleType("truststore")
+    module: Any = types.ModuleType("truststore")
     module.SSLContext = type("FakeTrustStoreContext", (), {})
 
     def inject_into_ssl() -> None:
