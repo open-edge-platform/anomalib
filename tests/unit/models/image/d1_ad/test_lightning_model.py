@@ -141,6 +141,24 @@ def test_post_processor_fixed_threshold() -> None:
     assert torch.allclose(batch.pred_score, torch.tensor([0.25, 0.35]))
 
 
+def test_post_processor_keeps_fixed_threshold_after_validation() -> None:
+    """Validation must not replace D1Ad's configured threshold with a learned one."""
+    post_processor = D1Ad(threshold=0.3).post_processor
+    validation_batch = ImageBatch(
+        image=torch.rand(4, 3, 8, 8),
+        pred_score=torch.tensor([0.1, 0.2, 0.8, 0.9]),
+        gt_label=torch.tensor([0, 0, 1, 1]),
+    )
+    post_processor.on_validation_batch_end(None, None, validation_batch)
+    post_processor.on_validation_epoch_end(None, None)
+
+    test_batch = ImageBatch(image=torch.rand(2, 3, 8, 8), pred_score=torch.tensor([0.25, 0.35]))
+    post_processor.post_process_batch(test_batch)
+
+    assert not torch.isclose(post_processor.image_threshold, torch.tensor(0.3))
+    assert test_batch.pred_label.tolist() == [False, True]
+
+
 def test_export_not_supported() -> None:
     """Export methods are no-ops."""
     model = D1Ad()
