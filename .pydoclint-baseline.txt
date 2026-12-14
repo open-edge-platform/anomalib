@@ -2174,16 +2174,6 @@ src/anomalib/post_processing/mebin_post_processor.py
     DOC110: Method `MEBinPostProcessor.post_process_batch`: The option `--arg-type-hints-in-docstring` is `True` but not all args in the docstring arg list have type hints
     DOC105: Method `MEBinPostProcessor.post_process_batch`: Argument names match, but type hints in these args do not match: batch
 --------------------
-src/anomalib/post_processing/one_class.py
-    DOC105: Method `OneClassPostProcessor.__init__`: Argument names match, but type hints in these args do not match: image_sensitivity, pixel_sensitivity
-    DOC105: Method `OneClassPostProcessor._apply_threshold`: Argument names match, but type hints in these args do not match: threshold
-    DOC105: Method `OneClassPostProcessor._normalize`: Argument names match, but type hints in these args do not match: norm_min, norm_max, threshold
---------------------
-src/anomalib/post_processing/post_processor.py
-    DOC105: Method `PostProcessor.__init__`: Argument names match, but type hints in these args do not match: image_sensitivity, pixel_sensitivity
-    DOC105: Method `PostProcessor._apply_threshold`: Argument names match, but type hints in these args do not match: threshold
-    DOC105: Method `PostProcessor._normalize`: Argument names match, but type hints in these args do not match: norm_min, norm_max, threshold
---------------------
 src/anomalib/pre_processing/utils/_transform_registry.py
     DOC109: Method `TransformRegistry.register`: The option `--arg-type-hints-in-docstring` is `True` but there are no type hints in the docstring arg list
     DOC110: Method `TransformRegistry.register`: The option `--arg-type-hints-in-docstring` is `True` but not all args in the docstring arg list have type hints
