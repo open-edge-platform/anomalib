@@ -78,8 +78,8 @@ class MVTecLOCODataset(AnomalibDataset):
             ``Split.TRAIN`` or ``Split.TEST``. Defaults to ``None``.
 
     Example:
-        >>> from anomalib.data.datasets import MVTecLocoDataset
-        >>> dataset = MVTecLocoDataset(
+        >>> from anomalib.data.datasets import MVTecLOCODataset
+        >>> dataset = MVTecLOCODataset(
         ...     root="./datasets/MVTec_LOCO",
         ...     category="breakfast_box",
         ...     split="train"
