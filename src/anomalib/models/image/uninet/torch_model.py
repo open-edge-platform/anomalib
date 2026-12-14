@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Modified
-# Copyright (C) 2025 Intel Corporation
+# Copyright (C) 2025-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """PyTorch model for UniNet.
@@ -13,6 +13,8 @@ See Also:
     :class:`anomalib.models.image.uninet.lightning_model.UniNet`:
         UniNet Lightning model.
 """
+
+from math import frexp
 
 import torch
 import torchvision
@@ -25,6 +27,29 @@ from anomalib.data import InferenceBatch
 from anomalib.models.components.backbone import get_decoder
 
 from .components import AttentionBottleneck, BottleneckLayer, DomainRelatedFeatureSelection, weighted_decision_mechanism
+
+# Largest batch accepted by CUDA batch norm in eval mode.
+_CUDA_BATCH_NORM_MAX_BATCH = 65535
+
+
+def _scale_by_power_of_two(features: torch.Tensor) -> torch.Tensor:
+    """Scale each channel vector by a power of two based on its peak magnitude.
+
+    OpenVINO's dynamic-shape Intel GPU ReduceL2 kernel squares f16 values, which overflows for features
+    above 256. Power-of-two scaling is exact and cosine similarity is scale-invariant, so eager results
+    are unchanged while scaled magnitudes stay below 2. Vectors with a peak below 1 are left unchanged.
+
+    Args:
+        features (torch.Tensor): Features of shape ``(B, C, H, W)``.
+
+    Returns:
+        torch.Tensor: Scaled features with the same shape.
+    """
+    peak = features.abs().amax(dim=1, keepdim=True).clamp_min(1.0)
+    # log2 can round up at the dtype limit, where the next power of two is not finite.
+    max_exponent = frexp(torch.finfo(features.dtype).max)[1] - 1
+    exponent = torch.floor(torch.log2(peak)).clamp_max(max_exponent)
+    return features / torch.exp2(exponent)
 
 
 class UniNetModel(nn.Module):
@@ -72,6 +97,10 @@ class UniNetModel(nn.Module):
         Returns:
             torch.Tensor | InferenceBatch: Loss or InferenceBatch.
         """
+        batch_size = images.shape[0]
+        # The teachers stack target and source features along the batch dimension. Bounding the batch keeps
+        # CUDA batch norm's ``2 * batch <= 65535`` check from failing ``torch.export`` with a dynamic batch.
+        torch._check(batch_size <= _CUDA_BATCH_NORM_MAX_BATCH // 2)  # noqa: SLF001
         source_target_features, bottleneck_inputs = self.teachers(images)
         bottleneck_outputs = self.bottleneck(bottleneck_inputs)
 
@@ -82,9 +111,11 @@ class UniNetModel(nn.Module):
         predictions = self.avgpool(student_features[0])
         predictions = torch.flatten(predictions, 1)
         predictions = self.fc(predictions).squeeze()
-        predictions = predictions.chunk(dim=0, chunks=2)
+        # Student outputs stack target and source halves along the batch dimension. Slicing at the input
+        # batch size is equivalent to ``chunk(2)`` but keeps the exported batch dimension dynamic.
+        predictions = (predictions[:batch_size], predictions[batch_size:])
 
-        student_features = [d.chunk(dim=0, chunks=2) for d in student_features]
+        student_features = [(d[:batch_size], d[batch_size:]) for d in student_features]
         student_features = [
             student_features[0][0],
             student_features[1][0],
@@ -105,7 +136,10 @@ class UniNetModel(nn.Module):
 
         output_list: list[torch.Tensor] = []
         for target_feature, student_feature in zip(source_target_features, student_features, strict=True):
-            output = 1 - F.cosine_similarity(target_feature, student_feature)  # B*64*64
+            output = 1 - F.cosine_similarity(  # B*64*64
+                _scale_by_power_of_two(target_feature),
+                _scale_by_power_of_two(student_feature),
+            )
             output_list.append(output)
 
         anomaly_score, anomaly_map = weighted_decision_mechanism(

@@ -78,7 +78,7 @@ jobs:
     permissions:
       contents: read # Required by the called workflow to checkout the repository
     with:
-      python-version: "3.10"
+      python-version: "3.11"
 
   # Code quality - covers both library (src/) and application/ via prek workspace mode
   quality:
@@ -87,7 +87,7 @@ jobs:
     permissions:
       contents: read # Required by the called workflow to checkout the repository
     with:
-      python-version: "3.10"
+      python-version: "3.11"
 
   # Security scanning
   security:
@@ -131,6 +131,8 @@ jobs:
             test:
               - src/**
               - tests/**
+              - .github/scripts/benchmark/**
+              - .github/workflows/nightly-benchmark.yml
               - examples/**
               - tools/**
               - pyproject.toml
@@ -138,6 +140,7 @@ jobs:
               - .pre-commit-config.yaml
               - tox.ini
               - .github/actions/pytest/**
+              - .github/scripts/**
               - .github/workflows/pr.yaml
               - .github/workflows/_reusable-code-quality.yaml
               - .github/workflows/_reusable-test-suite.yaml

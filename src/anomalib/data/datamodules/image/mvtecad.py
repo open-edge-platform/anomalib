@@ -60,8 +60,7 @@ logger = logging.getLogger(__name__)
 
 DOWNLOAD_INFO = DownloadInfo(
     name="mvtecad",
-    url="https://www.mydrive.ch/shares/163178/c8212c2166a9e4dfe22dd1bed476a345/"
-    "download/420938113-1629960298/mvtec_anomaly_detection.tar.xz",
+    url="https://mvtec-datasets.com/datasets/mvtec_anomaly_detection/mvtec_anomaly_detection.tar.xz",
     hashsum="cf4313b13603bec67abb49ca959488f7eedce2a9f7795ec54446c649ac98cd3d",
 )
 
