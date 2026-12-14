@@ -20,16 +20,19 @@ def reset_state(monkeypatch: pytest.MonkeyPatch) -> None:
 def _fake_truststore(monkeypatch: pytest.MonkeyPatch, on_inject: Callable[[], None] | None = None) -> list[int]:
     """Install a fake ``truststore`` module and return a list recording injection calls."""
     calls: list[int] = []
+    original = ssl.SSLContext
     module: Any = types.ModuleType("truststore")
     module.SSLContext = type("FakeTrustStoreContext", (), {})
 
     def inject_into_ssl() -> None:
+        # Like truststore, patch ``ssl`` first, then do steps that may fail.
         calls.append(1)
+        monkeypatch.setattr(ssl, "SSLContext", module.SSLContext)
         if on_inject is not None:
             on_inject()
-        monkeypatch.setattr(ssl, "SSLContext", module.SSLContext)
 
     module.inject_into_ssl = inject_into_ssl
+    module.extract_from_ssl = lambda: monkeypatch.setattr(ssl, "SSLContext", original)
     monkeypatch.setitem(sys.modules, "truststore", module)
     return calls
 
@@ -68,10 +71,12 @@ class TestUseSystemCertificateStore:
         def broken() -> None:
             raise RuntimeError("boom")
 
-        _fake_truststore(monkeypatch, on_inject=broken)
+        calls = _fake_truststore(monkeypatch, on_inject=broken)
 
         assert system_certs.use_system_certificate_store() is False
-        assert ssl.SSLContext is original
+        assert ssl.SSLContext is original  # partial patch rolled back
+        assert system_certs.use_system_certificate_store() is False  # retried, not a stale True
+        assert calls == [1, 1]
 
     def test_patches_ssl_context(self) -> None:
         truststore = pytest.importorskip("truststore")
