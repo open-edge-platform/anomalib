@@ -20,9 +20,12 @@ Image Datasets:
     - ``BTechDataset``: BTech dataset containing industrial objects
     - ``DatumaroDataset``: Dataset in Datumaro format (Intel Geti™ export)
     - ``FolderDataset``: Custom dataset from folder structure
+    - ``KaputtDataset``: Kaputt dataset for visual defect detection in logistics
     - ``KolektorDataset``: Kolektor surface defect dataset
     - ``MPDDDataset``: Metal Parts Defect Detection dataset
     - ``MVTecADDataset``: MVTec AD dataset with industrial objects
+    - ``MVTecLOCODataset``: MVTec LOCO AD dataset with logical anomalies
+    - ``RealIADDataset``: Real-IAD dataset with multi-view industrial objects
     - ``TabularDataset``: Custom tabular dataset with image paths and labels
     - ``VAD``: Valeo Anomaly Detection Dataset
     - ``VisaDataset``: Visual Anomaly dataset
@@ -49,10 +52,13 @@ from .image import (
     BTechDataset,
     DatumaroDataset,
     FolderDataset,
+    KaputtDataset,
     KolektorDataset,
     LIBADDataset,
     MPDDDataset,
     MVTecADDataset,
+    MVTecLOCODataset,
+    RealIADDataset,
     TabularDataset,
     VADDataset,
     VisaDataset,
@@ -74,9 +80,12 @@ __all__ = [
     "BTechDataset",
     "DatumaroDataset",
     "FolderDataset",
+    "KaputtDataset",
     "KolektorDataset",
     "MPDDDataset",
     "MVTecADDataset",
+    "MVTecLOCODataset",
+    "RealIADDataset",
     "TabularDataset",
     "VADDataset",
     "VisaDataset",
