@@ -165,7 +165,7 @@ def test_preprocessor_accepts_only_the_backbone_size() -> None:
     size = (IMAGE_SIZE, IMAGE_SIZE)
     preprocessor = UniADet.configure_pre_processor(image_size=size)
     assert preprocessor(torch.zeros(1, 3, 16, 16)).shape[-2:] == size
-    with pytest.raises(ValueError, match="dinov2.*requires image_size"):
+    with pytest.raises(ValueError, match=r"dinov2.*requires image_size"):
         UniADet.configure_pre_processor(image_size=(IMAGE_SIZE, IMAGE_SIZE // 2))
 
 
@@ -229,6 +229,7 @@ def test_pretrained_head_downloads_pinned_author_checkpoint(tmp_path: Path, monk
     """Download the matching head file at the pinned revision and load its ``msdcs`` weights."""
     head = MSDCSHead(feature_dim=3, num_layers=5)
     path = tmp_path / "epoch_15.pth"
+    # nosemgrep: trailofbits.python.pickles-in-pytorch.pickles-in-pytorch
     torch.save({"msdcs": head.state_dict()}, path)
     requests = []
 
@@ -477,12 +478,19 @@ def test_accuracy_control_rolls_back_with_empty_normal_masks(
     for name, output in outputs.items():
         output.output(0).set_names({name})
     model = openvino.Model(list(outputs.values()), [image])
-    calibration = DataLoader([batch(0.1), batch(0.2)], batch_size=None)
+    calibration = DataLoader(  # nosemgrep: trailofbits.python.automatic-memory-pinning.automatic-memory-pinning
+        [batch(0.1), batch(0.2)],
+        batch_size=None,
+    )
     normal, anomaly = batch(0.6), batch(1.0, anomalous=True)
     datamodule = mocker.Mock(spec=AnomalibDataModule)
     datamodule.task = TaskType.SEGMENTATION
     datamodule.val_dataloader.return_value = calibration
-    datamodule.test_dataloader.return_value = DataLoader([normal, anomaly], batch_size=None)
+    validation = DataLoader(  # nosemgrep: trailofbits.python.automatic-memory-pinning.automatic-memory-pinning
+        [normal, anomaly],
+        batch_size=None,
+    )
+    datamodule.test_dataloader.return_value = validation
 
     ptq = nncf.quantize(model, nncf.Dataset(calibration, lambda sample: sample.image))
     quantized = openvino.compile_model(ptq, "CPU")

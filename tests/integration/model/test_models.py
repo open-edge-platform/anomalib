@@ -63,6 +63,7 @@ def _uniadet_head_download(project_path: Path) -> MagicMock:
     head_path = project_path / "uniadet_head.pth"
     if not head_path.exists():
         head = MSDCSHead(_UNIADET_TEST_BACKBONE.feature_dim, len(_UNIADET_TEST_BACKBONE.layers))
+        # nosemgrep: trailofbits.python.pickles-in-pytorch.pickles-in-pytorch
         torch.save({"msdcs": head.state_dict()}, head_path)
     return MagicMock(return_value=str(head_path))
 
