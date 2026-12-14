@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 <!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->
 
+## [v2.9.1] - 2026-12-11
+
+### Changed
+
+- 📚 **docstrings**: Check Google-style docstrings in `src/` with pydoclint, using a baseline so existing violations do not block contributors by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4002
+
+### Fixed
+
+- 🐞 **model**: Preserve dynamic batch sizes in DFKDE exports so OpenVINO accepts single images and larger batches by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3971
+
 ## [v2.9.0] - 2026-12-04
 
 ### Removed

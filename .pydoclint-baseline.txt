@@ -786,9 +786,6 @@ src/anomalib/metrics/base.py
     DOC603: Class `AnomalibMetric`: Class docstring attributes are different from actual class attributes. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Attributes in the class definition but not in the docstring: [default_fields: Sequence[str]]. (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
     DOC502: Function `create_anomalib_metric` has a "Raises" section in the docstring, but there are not "raise" statements in the body
 --------------------
-src/anomalib/metrics/evaluator.py
-    DOC105: Method `Evaluator.__init__`: Argument names match, but type hints in these args do not match: val_metrics, test_metrics
---------------------
 src/anomalib/metrics/f1_score.py
     DOC602: Class `_F1Max`: Class docstring contains more class attributes than in actual class attributes.  (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
     DOC603: Class `_F1Max`: Class docstring attributes are different from actual class attributes. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the docstring but not in the actual class attributes: [precision_recall_curve: BinaryPrecisionRecallCurve, threshold: torch.Tensor]. (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
