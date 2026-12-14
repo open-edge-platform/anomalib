@@ -1023,7 +1023,6 @@ src/anomalib/models/components/cluster/gmm.py
 src/anomalib/models/components/cluster/kmeans.py
     DOC602: Class `KMeans`: Class docstring contains more class attributes than in actual class attributes.  (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
     DOC603: Class `KMeans`: Class docstring attributes are different from actual class attributes. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the docstring but not in the actual class attributes: [cluster_centers_: torch.Tensor, labels_: torch.Tensor]. (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
-    DOC502: Method `KMeans.fit` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `KMeans.predict` has a "Raises" section in the docstring, but there are not "raise" statements in the body
 --------------------
 src/anomalib/models/components/dimensionality_reduction/pca.py
