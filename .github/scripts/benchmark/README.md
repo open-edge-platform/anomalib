@@ -18,6 +18,10 @@ Configure **repository Actions secret `HF_TOKEN`** with write access scoped to
 training, dry-runs, and skipped uploads do not need a write token. Uploads require
 the default branch; manual dispatch defaults to skipping publication.
 
+After publishing, the workflow triggers a Read the Docs build of `latest` so the
+dashboard picks up the new results. Configure **repository Actions secret
+`RTD_TOKEN`** with a Read the Docs API token that can build the `anomalib` project.
+
 Failures remain visible in Actions. Debug artifacts are retained for 14 days;
 no issues are opened automatically. The six-hour timeout is a ceiling, not a
 guarantee that all hardware/model combinations will finish in that time.
