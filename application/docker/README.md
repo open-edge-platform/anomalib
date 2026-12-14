@@ -97,3 +97,7 @@ docker compose logs -f
 ```
 
 Look for lines indicating which port the service is listening on, or any startup failures related to missing drivers or permissions.
+
+### HTTPS certificate errors
+
+Anomalib Studio verifies HTTPS downloads (for example, pretrained weights from the Hugging Face Hub) against the operating system's certificate store instead of only the bundled `certifi` certificates, so a corporate proxy's root certificate is trusted once it is installed in that store. In Docker this is the container's store, not the host's, so add the certificate to the image or mount it into the container. To use the bundled `certifi` certificates instead, set `ANOMALIB_STUDIO_DISABLE_SYSTEM_CERTS=1` in the application's environment (for example, under `environment:` in your compose file).
