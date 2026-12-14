@@ -46,6 +46,7 @@ from anomalib.callbacks.rich_progress_bar import MaxStepsProgressCallback
 from anomalib.callbacks.timer import TimerCallback
 from anomalib.data import AnomalibDataModule, AnomalibDataset, PredictDataset
 from anomalib.deploy import CompressionType, ExportType
+from anomalib.engine.accelerator import XPUAccelerator
 from anomalib.engine.plugins import AnomalibCheckpointIO
 from anomalib.models import AnomalibModule
 from anomalib.utils.path import create_versioned_dir, resolve_versioned_path
@@ -318,6 +319,12 @@ class Engine:
         # if it is not already instantiated.
         self._ensure_checkpoint_io_plugin(model)
         if self._trainer is None:
+            # Lightning's "auto" only considers tpu/mps/cuda, so pick XPU explicitly.
+            if self._cache.args.get("accelerator", "auto") == "auto" and XPUAccelerator.is_available():
+                self._cache.args["accelerator"] = "xpu"
+            # Lightning's auto strategy puts custom accelerators on a CPU device.
+            if self._cache.args.get("accelerator") == "xpu" and self._cache.args.get("strategy", "auto") == "auto":
+                self._cache.args["strategy"] = "xpu_single"
             self._trainer = Trainer(**self._cache.args)
 
     def _ensure_checkpoint_io_plugin(self, model: AnomalibModule) -> None:
