@@ -701,8 +701,6 @@ src/anomalib/engine/engine.py
     DOC101: Method `Engine.__init__`: Docstring contains fewer arguments than in function signature.
     DOC103: Method `Engine.__init__`: Docstring arguments are different from function arguments. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the function signature but not in the docstring: [model: AnomalibModule | None].
     DOC502: Method `Engine._setup_workspace` has a "Raises" section in the docstring, but there are not "raise" statements in the body
-    DOC102: Method `Engine._should_run_validation`: Docstring contains more arguments than in function signature.
-    DOC103: Method `Engine._should_run_validation`: Docstring arguments are different from function arguments. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the docstring but not in the function signature: [dataloaders: EVAL_DATALOADERS | None, datamodule: AnomalibDataModule | None].
     DOC105: Method `Engine.fit`: Argument names match, but type hints in these args do not match: ckpt_path
     DOC105: Method `Engine.validate`: Argument names match, but type hints in these args do not match: ckpt_path
     DOC105: Method `Engine.test`: Argument names match, but type hints in these args do not match: ckpt_path
