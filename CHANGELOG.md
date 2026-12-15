@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
 - 🐞 **data**: Restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD by switching to mvtec-datasets.com, and discard incomplete archives by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3994
 - 🐞 **visualization**: Clear image field overrides when they are set to `None` by @donnadamus in https://github.com/open-edge-platform/anomalib/pull/3037
+- 🐞 **metric**: Correct PGn and PBn names and missing-class errors by @Viranshul-P in https://github.com/open-edge-platform/anomalib/pull/3908
 
 ## [v2.8.0] - 2026-11-27
 
