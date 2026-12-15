@@ -127,6 +127,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      # Keep dataset downloads outside the checkout, which is cleaned between runs.
+      - name: Reuse downloaded datasets
+        if: contains(inputs.runner, 'self-hosted')
+        shell: bash
+        run: |
+          if [[ -d /datasets && ! -e datasets && ! -L datasets ]]; then
+            ln -s /datasets datasets
+          fi
       - name: Run tests
         uses: $/.github/actions/pytest # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag # Bound to this workflow's commit.
         with:
