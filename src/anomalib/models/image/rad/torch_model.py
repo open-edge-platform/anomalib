@@ -393,8 +393,9 @@ class RadModel(DynamicBufferMixin, nn.Module):
     ) -> torch.Tensor:
         """Compute fused multi-layer patch anomaly scores.
 
-        Retrieval is performed one image at a time so that the candidate features scale with
-        the retrieved set rather than with the batch size.
+        Eager retrieval is performed one image at a time so that the candidate features scale
+        with the retrieved set rather than with the batch size. Export scores the whole batch at
+        once, because a Python loop over images would fix the exported batch size.
 
         Args:
             patch_list: Test patch features per layer, each (B, L, C).
@@ -404,29 +405,55 @@ class RadModel(DynamicBufferMixin, nn.Module):
         Returns:
             Fused patch scores of shape (B, L).
         """
-        rows, cols = grid
-        batch_size = patch_list[0].shape[0]
-        scores = patch_list[0].new_zeros(batch_size, rows * cols)
-
         if self.use_positional_bank:
             self._check_bank_grid(grid)
+
+        if torch.compiler.is_compiling():
+            return self._score_images(patch_list, topk_idx, grid)
+
+        return torch.cat([
+            self._score_images(
+                [patches[image_idx : image_idx + 1] for patches in patch_list],
+                topk_idx[image_idx : image_idx + 1],
+                grid,
+            )
+            for image_idx in range(topk_idx.shape[0])
+        ])
+
+    def _score_images(
+        self,
+        patch_list: list[torch.Tensor],
+        topk_idx: torch.Tensor,
+        grid: tuple[int, int],
+    ) -> torch.Tensor:
+        """Fuse multi-layer patch scores of images matched against their retrieved neighbors.
+
+        Args:
+            patch_list (list[torch.Tensor]): Test patch features per layer, each (B, L, C).
+            topk_idx (torch.Tensor): Indices of k nearest training images, (B, k).
+            grid (tuple[int, int]): Patch grid ``(rows, cols)``.
+
+        Returns:
+            torch.Tensor: Fused patch scores of shape (B, L).
+        """
+        rows, cols = grid
+        scores = patch_list[0].new_zeros(topk_idx.shape[0], rows * cols)
 
         # Match in the bank's dtype rather than widening it: the candidate block dwarfs the
         # query, so casting it up would undo the saving a reduced-precision bank is there for.
         match_dtype = self.patch_banks.dtype
 
-        for image_idx in range(batch_size):
-            neighbors = topk_idx[image_idx]  # (k,)
-            for layer_idx, patches in enumerate(patch_list):
-                query = F.normalize(patches[image_idx], dim=-1).to(match_dtype)  # (L, C)
-                bank = self.patch_banks[layer_idx].index_select(1, neighbors)  # (L, k, C)
+        for layer_idx, patches in enumerate(patch_list):
+            query = F.normalize(patches, dim=-1).to(match_dtype)  # (B, L, C)
+            bank = self.patch_banks[layer_idx].index_select(1, topk_idx.flatten())
+            bank = bank.unflatten(1, topk_idx.shape)  # (L, B, k, C)
 
-                layer_scores = (
-                    self._score_positional(query, bank, grid)
-                    if self.use_positional_bank
-                    else self._score_global(query, bank)
-                )
-                scores[image_idx] += self._layer_weights[layer_idx] * layer_scores
+            layer_scores = (
+                self._score_positional(query, bank, grid)
+                if self.use_positional_bank
+                else self._score_global(query, bank)
+            )
+            scores += self._layer_weights[layer_idx] * layer_scores
 
         return scores
 
@@ -435,13 +462,14 @@ class RadModel(DynamicBufferMixin, nn.Module):
         """Score patches against all retrieved patches, without a spatial constraint.
 
         Args:
-            query: Normalized test patches (L, C).
-            bank: Normalized retrieved patches (L_bank, k, C).
+            query: Normalized test patches (B, L, C).
+            bank: Normalized retrieved patches (L_bank, B, k, C).
 
         Returns:
-            Anomaly scores per patch (L,).
+            Anomaly scores per patch (B, L).
         """
-        similarity = query @ bank.reshape(-1, bank.shape[-1]).t()  # (L, L_bank*k)
+        candidates = bank.transpose(0, 1).flatten(1, 2)  # (B, L_bank*k, C)
+        similarity = query @ candidates.transpose(1, 2)  # (B, L, L_bank*k)
         return 1.0 - similarity.amax(dim=-1)
 
     def _check_bank_grid(self, grid: tuple[int, int]) -> None:
@@ -507,37 +535,38 @@ class RadModel(DynamicBufferMixin, nn.Module):
         once instead of once per offset, and replaces the broadcast reduction with BLAS.
 
         Args:
-            query: Normalized test patches (L, C).
-            bank: Normalized retrieved patches (L_bank, k, C).
+            query: Normalized test patches (B, L, C).
+            bank: Normalized retrieved patches (L_bank, B, k, C).
             grid: Patch grid ``(rows, cols)``.
 
         Returns:
-            Anomaly scores per patch (L,).
+            Anomaly scores per patch (B, L).
         """
         rows, cols = grid
         channels = query.shape[-1]
         plan = self._neighborhood_plan(grid)
         num_offsets = (2 * self.pos_radius + 1) ** 2
 
-        query_grid = query.view(rows, cols, channels)
-        shifted = query.new_zeros(num_offsets, rows, cols, channels)
+        query_grid = query.unflatten(1, (rows, cols))  # (B, rows, cols, C)
+        shifted = query.new_zeros(num_offsets, query.shape[0], rows, cols, channels)
         for offset_idx, row_shift, col_shift, row_start, row_end, col_start, col_end in plan:
-            shifted[offset_idx, row_start:row_end, col_start:col_end] = query_grid[
+            shifted[offset_idx, :, row_start:row_end, col_start:col_end] = query_grid[
+                :,
                 row_start - row_shift : row_end - row_shift,
                 col_start - col_shift : col_end - col_shift,
             ]
 
-        # (L, offsets, C) x (L, C, k) -> best match per (bank position, offset).
-        similarity = torch.bmm(
-            shifted.permute(1, 2, 0, 3).reshape(rows * cols, num_offsets, channels),
-            bank.transpose(1, 2),
+        # (L, B, offsets, C) x (L, B, C, k) -> best match per (bank position, image, offset).
+        similarity = torch.matmul(
+            shifted.permute(2, 3, 1, 0, 4).flatten(0, 1),
+            bank.transpose(-1, -2),
         ).amax(dim=-1)
 
         # Fold the bank-indexed maxima back onto the query positions they came from.
-        similarity_grid = similarity.view(rows, cols, num_offsets)
-        best = query.new_full((rows, cols), -1.0)
+        similarity_grid = similarity.transpose(0, 1).unflatten(1, (rows, cols))  # (B, rows, cols, offsets)
+        best = query.new_full((query.shape[0], rows, cols), -1.0)
         for offset_idx, row_shift, col_shift, row_start, row_end, col_start, col_end in plan:
-            target = best[row_start - row_shift : row_end - row_shift, col_start - col_shift : col_end - col_shift]
-            torch.maximum(target, similarity_grid[row_start:row_end, col_start:col_end, offset_idx], out=target)
+            target = best[:, row_start - row_shift : row_end - row_shift, col_start - col_shift : col_end - col_shift]
+            torch.maximum(target, similarity_grid[:, row_start:row_end, col_start:col_end, offset_idx], out=target)
 
-        return (1.0 - best).reshape(-1)
+        return (1.0 - best).flatten(1)
