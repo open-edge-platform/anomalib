@@ -14,9 +14,12 @@ The post-processors handle:
     - Result aggregation and formatting
 
 Example:
+    >>> import torch
+    >>> from anomalib.data import InferenceBatch
     >>> from anomalib.post_processing import PostProcessor
-    >>> post_processor = PostProcessor(threshold=0.5)
-    >>> predictions = post_processor(anomaly_maps=anomaly_maps)
+    >>> post_processor = PostProcessor(image_sensitivity=0.5, pixel_sensitivity=0.5)
+    >>> raw_predictions = InferenceBatch(anomaly_map=torch.rand(1, 1, 32, 32))
+    >>> predictions = post_processor(raw_predictions)
 """
 
 from .mebin_post_processor import MEBinPostProcessor

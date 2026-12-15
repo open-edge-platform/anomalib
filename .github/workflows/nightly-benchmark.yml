@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   benchmark:
-    runs-on: [self-hosted, anomalib]
+    runs-on: [self-hosted, cuda]
     timeout-minutes: 360
     permissions:
       contents: read
@@ -95,6 +95,17 @@ jobs:
           uv run --frozen --no-sync python .github/scripts/benchmark/orchestrate.py \
             --upload-results "$RUN_WORK_DIR/new_results.csv" \
             --work-dir "$RUN_WORK_DIR"
+
+      - name: Rebuild latest docs with new results
+        if: >-
+          env.DRY_RUN != 'true' && env.SKIP_UPLOAD != 'true' &&
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          RTD_TOKEN: ${{ secrets.RTD_TOKEN }}
+        run: |
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "Authorization: Token $RTD_TOKEN" \
+            https://app.readthedocs.org/api/v3/projects/anomalib/versions/latest/builds/
 
       - name: Upload debug artifacts
         if: always() && env.RUN_WORK_DIR != ''
