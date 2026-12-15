@@ -13,15 +13,19 @@ from utils.pre_processing import without_center_crop
 NORMALIZE = Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 
 
+def _strip(pre_processor: PreProcessor) -> PreProcessor:
+    result = without_center_crop(pre_processor)
+    assert result is not None
+    return result
+
+
 class TestWithoutCenterCrop:
     def test_replaces_resize_and_center_crop_with_resize_to_crop_size(self) -> None:
         pre_processor = PreProcessor(
             transform=Compose([Resize((448, 448), interpolation=InterpolationMode.BICUBIC), CenterCrop(392), NORMALIZE])
         )
 
-        result = without_center_crop(pre_processor)
-
-        transforms = result.transform.transforms
+        transforms = _strip(pre_processor).transform.transforms
         assert [type(t) for t in transforms] == [Resize, Normalize]
         assert list(transforms[0].size) == [392, 392]
         assert transforms[0].interpolation == InterpolationMode.BICUBIC
@@ -33,7 +37,7 @@ class TestWithoutCenterCrop:
         image[..., :10, :] = 1.0
         pre_processor = PreProcessor(transform=Compose([Resize((100, 100)), CenterCrop(50)]))
 
-        output = without_center_crop(pre_processor).transform(image)
+        output = _strip(pre_processor).transform(image)
 
         assert output.shape[-2:] == (50, 50)
         assert output[..., :5, :].mean() > 0.9
@@ -41,13 +45,13 @@ class TestWithoutCenterCrop:
     def test_inserts_resize_when_only_center_cropping(self) -> None:
         pre_processor = PreProcessor(transform=Compose([CenterCrop((64, 96)), NORMALIZE]))
 
-        transforms = without_center_crop(pre_processor).transform.transforms
+        transforms = _strip(pre_processor).transform.transforms
 
         assert [type(t) for t in transforms] == [Resize, Normalize]
         assert list(transforms[0].size) == [64, 96]
 
     def test_dinomaly_default_pre_processor(self) -> None:
-        transforms = without_center_crop(Dinomaly.configure_pre_processor()).transform.transforms
+        transforms = _strip(Dinomaly.configure_pre_processor()).transform.transforms
 
         assert not any(isinstance(t, CenterCrop) for t in transforms)
         assert list(transforms[0].size) == [392, 392]
