@@ -32,6 +32,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+import torch
 from lightning.fabric.plugins.io.checkpoint_io import CheckpointIO
 from lightning.pytorch.callbacks import Callback
 from lightning.pytorch.loggers import Logger
@@ -46,7 +47,9 @@ from anomalib.callbacks.rich_progress_bar import MaxStepsProgressCallback
 from anomalib.callbacks.timer import TimerCallback
 from anomalib.data import AnomalibDataModule, AnomalibDataset, PredictDataset
 from anomalib.deploy import CompressionType, ExportType
+from anomalib.engine.accelerator import XPUAccelerator
 from anomalib.engine.plugins import AnomalibCheckpointIO
+from anomalib.engine.strategy import SingleXPUStrategy
 from anomalib.models import AnomalibModule
 from anomalib.utils.path import create_versioned_dir, resolve_versioned_path
 
@@ -318,6 +321,18 @@ class Engine:
         # if it is not already instantiated.
         self._ensure_checkpoint_io_plugin(model)
         if self._trainer is None:
+            # Lightning's "auto" only considers tpu/mps/cuda, so pick XPU explicitly.
+            if self._cache.args.get("accelerator", "auto") == "auto" and XPUAccelerator.is_available():
+                self._cache.args["accelerator"] = "xpu"
+            # Lightning's auto strategy puts custom accelerators on a CPU device.
+            if self._cache.args.get("accelerator") == "xpu" and self._cache.args.get("strategy", "auto") == "auto":
+                devices = self._cache.args.get("devices", "auto")
+                if isinstance(devices, list | tuple):
+                    index = int(devices[0]) if len(devices) == 1 else None
+                else:
+                    index = 0 if devices in {"auto", 1, "1"} else None
+                if index is not None:  # multi-XPU is not supported; leave it to Lightning
+                    self._cache.args["strategy"] = SingleXPUStrategy(device=torch.device("xpu", index))
             self._trainer = Trainer(**self._cache.args)
 
     def _ensure_checkpoint_io_plugin(self, model: AnomalibModule) -> None:
