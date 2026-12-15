@@ -1,9 +1,11 @@
 # Copyright (C) 2025-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
+import base64
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+import cv2
 import numpy as np
 import openvino.properties.hint as ov_hints
 import pytest
@@ -348,6 +350,22 @@ class TestModelService:
         assert result["label"] == PredictionLabel.NORMAL
         assert result["score"] == 0.1
         assert isinstance(result["anomaly_map"], str)  # Should be base64 encoded
+
+    def test_run_prediction_pipeline_aligns_center_cropped_anomaly_map(self, fxt_openvino_inferencer):
+        """A center-cropped model's anomaly map covers only the cropped region of the image."""
+        image = np.zeros((896, 1344, 3), dtype=np.uint8)
+        image_bytes = cv2.imencode(".png", image)[1].tobytes()
+        # Dinomaly resizes to 448x448 and center-crops 392x392.
+        fxt_openvino_inferencer.predict.return_value.anomaly_map = np.ones((1, 392, 392), dtype=np.float32)
+
+        result = ModelService._run_prediction_pipeline(fxt_openvino_inferencer, image_bytes, "dinomaly")
+
+        heatmap = cv2.imdecode(np.frombuffer(base64.b64decode(result["anomaly_map"]), np.uint8), cv2.IMREAD_UNCHANGED)
+        alpha = heatmap[:, :, 3]
+        assert heatmap.shape[:2] == (448, 448)  # the 448x448 resize, before the crop
+        assert alpha[:28].max() == 0 and alpha[-28:].max() == 0  # transparent outside the crop
+        assert alpha[:, :28].max() == 0 and alpha[:, -28:].max() == 0
+        assert alpha[28:-28, 28:-28].min() == 255  # opaque inside the crop
 
     @patch("services.model_service.cv2.imdecode")
     @patch("services.model_service.cv2.cvtColor")
