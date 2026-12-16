@@ -109,20 +109,37 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Verify GPU availability
+      - name: Detect GPU
+        id: detect-device
         if: contains(inputs.runner, 'self-hosted')
         shell: bash
         run: |
-          nvidia-smi || echo "::error::No GPU found"
+          # NVIDIA first so hosts with an Intel iGPU and an NVIDIA card use CUDA.
+          if nvidia-smi -L; then
+            echo "device=cuda" >> "$GITHUB_OUTPUT"
+          elif grep -sl 0x8086 /sys/class/drm/card*/device/vendor; then
+            echo "device=xpu" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No supported GPU (NVIDIA/Intel) found"
+            exit 1
+          fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      # Keep dataset downloads outside the checkout, which is cleaned between runs.
+      - name: Reuse downloaded datasets
+        if: contains(inputs.runner, 'self-hosted')
+        shell: bash
+        run: |
+          if [[ -d /datasets && ! -e datasets && ! -L datasets ]]; then
+            ln -s /datasets datasets
+          fi
       - name: Run tests
-        uses: open-edge-platform/anomalib/.github/actions/pytest@1f503a6c3614e2637472cdb6d9ca21054c83ac26
+        uses: $/.github/actions/pytest # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag # Bound to this workflow's commit.
         with:
           python-version: ${{ inputs.python-version }}
           test-type: ${{ inputs.test-type }}
           codecov-token: ${{ secrets.codecov-token }}
-          device: ${{ contains(inputs.runner, 'self-hosted') && 'gpu' || 'cpu' }}
+          device: ${{ steps.detect-device.outputs.device || 'cpu' }}
           enable-cache: ${{ inputs.enable-cache }}
