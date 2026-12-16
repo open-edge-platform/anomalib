@@ -6,6 +6,8 @@
 import pytest
 import torch
 
+from anomalib.metrics import PBn as AnomalibPBn
+from anomalib.metrics import PGn as AnomalibPGn
 from anomalib.metrics.pg_pb import _PBn as PBn
 from anomalib.metrics.pg_pb import _PGn as PGn
 
@@ -66,3 +68,25 @@ def test_pb_no_positives() -> None:
     metric.update(preds, labels)
     with pytest.raises(ValueError, match="No positive samples found"):
         metric.compute()
+
+
+def test_pg_pb_preserves_prefix() -> None:
+    """Public PGn and PBn wrappers must preserve the AnomalibMetric prefix."""
+    pg_image = AnomalibPGn(fnr=0.2, prefix="image_")
+    pb_pixel = AnomalibPBn(fpr=0.05, prefix="pixel_")
+    assert pg_image.name == "image_PG20"
+    assert pb_pixel.name == "pixel_PB5"
+
+
+def test_pg_pb_float64_predictions() -> None:
+    """PGn and PBn must support float64 predictions without dtype mismatch in quantile."""
+    preds = torch.tensor([0.1, 0.4, 0.35, 0.8], dtype=torch.float64)
+    labels = torch.tensor([0, 0, 1, 1])
+
+    pg = PGn(fnr=0.2)
+    pg.update(preds, labels)
+    assert pg.compute() == torch.tensor(1.0, dtype=torch.float64)
+
+    pb = PBn(fpr=0.2)
+    pb.update(preds, labels)
+    assert pb.compute() == torch.tensor(1.0, dtype=torch.float64)
