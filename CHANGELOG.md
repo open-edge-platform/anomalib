@@ -8,6 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 <!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->
 
+## [v2.9.2] - 2026-12-18
+
+### Added
+
+- 🚀 **benchmark**: Add a benchmark dashboard and nightly runs, support Lightning trainer overrides in benchmark configs, and record the Anomalib version in benchmark results by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4000
+
+### Changed
+
+- 🔄 **engine**: Select Intel XPU when available and `accelerator` is unset or `"auto"`. Pin `accelerator="cpu"` to keep running on CPU on those systems. Single-device XPU runs also get the correct strategy automatically by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4018
+- 🔒 **deps**: Update the locked Soup Sieve dependency to 4.0 for a security fix by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4026
+- 🔧 **deps**: Refresh locked library dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4027 and update GitHub Actions dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3974
+- 🔧 **ci**: Run integration tests on self-hosted CUDA or Intel XPU runners by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4019 and reuse dataset downloads when a persistent mount is available by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4025
+- 🔧 **benchmark**: Keep the nightly benchmark on CUDA runners by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4024 and refresh the dashboard after publishing nightly results by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4017
+- 📚 **metrics**: Clarify that `Evaluator(compute_on_cpu=True)` offloads list-based TorchMetrics state on single-device runs by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4003
+- 📚 **engine**: Document when `Engine` runs validation for zero-shot and few-shot models without a checkpoint by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/3997
+
+### Fixed
+
+- 🐞 **data**: Make the documented `anomalib.data.datasets` imports work for `KaputtDataset`, `MVTecLOCODataset`, and `RealIADDataset` by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/4013
+- 📚 **examples**: Correct the post-processor imports and `InferenceBatch` examples, and point tiled ensemble users to the training-and-evaluation script by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4004
+
 ## [v2.9.1] - 2026-12-11
 
 ### Changed
