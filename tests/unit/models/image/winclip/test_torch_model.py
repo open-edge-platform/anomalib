@@ -58,3 +58,10 @@ class TestSetupWinClipModel:
             _ = model.visual_embeddings
         with pytest.raises(RuntimeError):
             _ = model.patch_embeddings
+
+    @staticmethod
+    def test_rejects_checkpoint_with_wrong_hash(monkeypatch: pytest.MonkeyPatch) -> None:
+        """Test that the checkpoint is not unpickled when its hash does not match the pinned one."""
+        monkeypatch.setattr("anomalib.models.image.winclip.torch_model.PRETRAINED_SHA256", "0" * 64)
+        with pytest.raises(ValueError, match="does not match the required hash"):
+            WinClipModel()

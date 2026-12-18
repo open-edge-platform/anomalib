@@ -30,6 +30,7 @@ See Also:
 
 from collections.abc import Callable
 from copy import copy
+from pathlib import Path
 
 import torch
 from torch import nn
@@ -37,6 +38,7 @@ from torch.nn.modules.linear import Identity
 from torchvision.transforms import Compose, ToPILImage
 
 from anomalib.data import InferenceBatch
+from anomalib.data.utils.download import check_hash
 from anomalib.models.components import BufferListMixin, DynamicBufferMixin
 
 from .prompting import create_prompt_ensemble
@@ -53,6 +55,7 @@ except ImportError:
 
 BACKBONE = "ViT-B-16-plus-240"
 PRETRAINED = "laion400m_e31"
+PRETRAINED_SHA256 = "8fb26589b9a8bab2e7a683d280e48df89b8e742f3a82132707282620b36facba"
 TEMPERATURE = 0.07  # temperature hyperparameter from the clip paper
 
 
@@ -124,7 +127,8 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
         self.k_shot = 0
 
         # initialize CLIP model
-        self.clip, _, self._transform = open_clip.create_model_and_transforms(self.backbone, pretrained=self.pretrained)
+        self.clip, _, self._transform = open_clip.create_model_and_transforms(self.backbone)
+        self._load_pretrained_weights()
         self.clip.visual.output_tokens = True
         self.grid_size = self.clip.visual.grid_size
 
@@ -136,6 +140,20 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
 
         # setup
         self.setup(class_name, reference_images)
+
+    def _load_pretrained_weights(self) -> None:
+        """Load the pinned CLIP checkpoint into ``self.clip``.
+
+        The checkpoint uses the legacy (non-zip) format, which ``torch.load`` rejects
+        with ``weights_only=True`` from torch 2.16, so it is loaded only after its
+        full SHA-256 matches the pinned value.
+        """
+        checkpoint_path = open_clip.download_pretrained(open_clip.get_pretrained_cfg(self.backbone, self.pretrained))
+        check_hash(Path(checkpoint_path), PRETRAINED_SHA256)
+        # Safe to unpickle: the file is verified against the pinned hash above.
+        # nosemgrep: trailofbits.python.pickles-in-pytorch.pickles-in-pytorch
+        state_dict = torch.load(checkpoint_path, map_location="cpu", weights_only=False)  # nosec B614
+        self.clip.load_state_dict(state_dict)
 
     def setup(self, class_name: str | None = None, reference_images: torch.Tensor | None = None) -> None:
         """Setup WinCLIP model with class name and/or reference images.
