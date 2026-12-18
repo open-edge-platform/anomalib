@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 🐞 **data**: Make the documented `anomalib.data.datasets` imports work for `KaputtDataset`, `MVTecLOCODataset`, and `RealIADDataset` by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/4013
 - 📚 **examples**: Correct the post-processor imports and `InferenceBatch` examples, and point tiled ensemble users to the training-and-evaluation script by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4004
+- 🐞 **model**: Preserve dynamic batch sizes in Glass exports. Re-export existing models if OpenVINO rejects single-image inputs by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3973
 
 ## [v2.9.1] - 2026-12-11
 
