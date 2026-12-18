@@ -94,6 +94,9 @@ class D1Client:
 
         Returns:
             list[float]: P(yes) for each image.
+
+        Raises:
+            RuntimeError: If ``load()`` has not been called.
         """
         if self.model is None:
             msg = "Call load() before score()."

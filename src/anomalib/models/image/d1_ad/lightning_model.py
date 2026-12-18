@@ -41,6 +41,15 @@ logger = logging.getLogger(__name__)
 D1_2B_REVISION = "8d1a2371d74692795ed438fef5c425f2978c80f0"
 
 
+class _D1AdPostProcessor(PostProcessor):
+    """Keep D1Ad's configured probability threshold fixed across validation."""
+
+    @property
+    def image_decision_threshold(self) -> torch.Tensor:
+        """Return the configured threshold on the same device as the learned one."""
+        return self.normalized_image_threshold.to(self.image_threshold)
+
+
 class D1Ad(AnomalibModule):
     """Liquid AI d1 decision model for zero-/few-shot image anomaly detection.
 
@@ -166,15 +175,14 @@ class D1Ad(AnomalibModule):
         return {}
 
     def configure_post_processor(self) -> PostProcessor:
-        """Keep the raw P(yes) and label images above ``threshold`` as anomalous.
+        """Keep raw P(yes) scores and apply the configured fixed threshold.
 
-        With normalisation off, ``PostProcessor`` compares raw scores against ``1 - image_sensitivity`` and never
-        uses the threshold it fits during validation.
+        Validation data must not replace D1Ad's user-configured decision threshold with a learned threshold.
 
         Returns:
             PostProcessor: Post-processor with a fixed image threshold.
         """
-        return PostProcessor(enable_normalization=False, image_sensitivity=1 - self.threshold)
+        return _D1AdPostProcessor(enable_normalization=False, image_sensitivity=1 - self.threshold)
 
     @staticmethod
     def configure_evaluator() -> Evaluator:
