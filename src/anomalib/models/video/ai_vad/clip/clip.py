@@ -34,7 +34,9 @@ else:
 
 
 import torch
+from huggingface_hub import hf_hub_download
 from PIL import Image
+from safetensors.torch import load_file
 from packaging import version
 from torchvision.transforms import CenterCrop, Compose, Normalize, Resize, ToTensor
 from tqdm import tqdm
@@ -66,6 +68,16 @@ _MODELS = {
     "ViT-B/16": "https://openaipublic.azureedge.net/clip/models/5806e77cd80f8b59890b7e101eabd078d9fb84e6937f9e85e4ecb61988df416f/ViT-B-16.pt",
     "ViT-L/14": "https://openaipublic.azureedge.net/clip/models/b8cca3fd41ae0c99ba7e8951adf17d267cdb84cd88be6f7c2e0eca1737a03836/ViT-L-14.pt",
     "ViT-L/14@336px": "https://openaipublic.azureedge.net/clip/models/3035c92b350959924f9f00213499208652fc7ea050643e8b385c2dac08641f02/ViT-L-14-336px.pt",
+}
+
+# torch 2.16 can no longer load the TorchScript archives above; these are the same
+# OpenAI weights as safetensors, pinned to a revision: (repo_id, filename, revision).
+_HF_MODELS = {
+    "ViT-B/16": (
+        "timm/vit_base_patch16_clip_224.openai",
+        "open_clip_model.safetensors",
+        "977e3dd0ec55ab8da155f2fbeb6b5f54948b6e3d",
+    ),
 }
 
 
@@ -155,9 +167,11 @@ def load(
 
         jit : bool
             Whether to load the optimized JIT model or more hackable non-JIT model (default).
+            Ignored for models in `_HF_MODELS`, which are always loaded as non-JIT.
 
         download_root: str
             path to download the model files; by default, it uses "~/.cache/clip"
+            (the Hugging Face cache for models in `_HF_MODELS`)
 
     Returns:
         model : torch.nn.Module
@@ -166,6 +180,15 @@ def load(
         preprocess : Callable[[PIL.Image], torch.Tensor]
             A torchvision transform that converts a PIL image into a tensor that the returned model can take as its input
     """
+    if name in _HF_MODELS:
+        repo_id, filename, revision = _HF_MODELS[name]
+        model = build_model(
+            load_file(hf_hub_download(repo_id, filename, revision=revision, cache_dir=download_root))
+        ).to(device)
+        if str(device) == "cpu":
+            model.float()
+        return model, _transform(model.visual.input_resolution)
+
     if name in _MODELS:
         model_path = _download(_MODELS[name], download_root or os.path.expanduser("~/.cache/clip"))
     elif os.path.isfile(name):
