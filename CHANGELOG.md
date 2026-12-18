@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - 🔄 **engine**: Select Intel XPU when available and `accelerator` is unset or `"auto"`. Pin `accelerator="cpu"` to keep running on CPU on those systems. Single-device XPU runs also get the correct strategy automatically by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4018
-- 🔒 **deps**: Update the locked Soup Sieve dependency to 4.0 for a security fix by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4026
+- 🔒 **deps**: Update the locked Soup Sieve 4.x version for security fixes where supported by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4026
 - 🔧 **deps**: Refresh locked library dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4027 and update GitHub Actions dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3974
 - 🔧 **ci**: Run integration tests on self-hosted CUDA or Intel XPU runners by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4019 and reuse dataset downloads when a persistent mount is available by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4025
 - 🔧 **benchmark**: Keep the nightly benchmark on CUDA runners by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4024 and refresh the dashboard after publishing nightly results by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4017
@@ -28,7 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 🐞 **data**: Make the documented `anomalib.data.datasets` imports work for `KaputtDataset`, `MVTecLOCODataset`, and `RealIADDataset` by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/4013
 - 📚 **examples**: Correct the post-processor imports and `InferenceBatch` examples, and point tiled ensemble users to the training-and-evaluation script by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4004
-- 🐞 **model**: Preserve dynamic batch sizes in Glass exports. Re-export existing models if OpenVINO rejects single-image inputs by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3973
+- 🐞 **model**: Preserve dynamic batch sizes in Glass exports. Re-export existing models if an older ONNX or OpenVINO export rejects single-image inputs by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3973
+- 🐞 **model**: Restore WinCLIP and AI-VAD compatibility with PyTorch 2.16. AI-VAD now downloads its ViT-B/16 weights from Hugging Face in safetensors format by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4045
 
 ## [v2.9.1] - 2026-12-11
 
