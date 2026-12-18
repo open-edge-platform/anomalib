@@ -116,6 +116,59 @@ describe('useUploadStatus', () => {
         expect(result.current.statusBar.activeStatus?.message).toBe('Upload complete ✓');
     });
 
+    it('tracks both selections when another upload starts before the first one finishes', () => {
+        const { result } = renderHook(
+            () => ({
+                uploadStatus: useUploadStatus(),
+                statusBar: useStatusBar(),
+            }),
+            { wrapper }
+        );
+
+        act(() => {
+            result.current.uploadStatus.startUpload(2);
+            result.current.uploadStatus.incrementProgress(true);
+        });
+        act(() => {
+            result.current.uploadStatus.startUpload(2);
+        });
+
+        expect(result.current.statusBar.activeStatus?.detail).toBe('1 / 4');
+
+        act(() => {
+            result.current.uploadStatus.incrementProgress(false);
+        });
+        expect(result.current.statusBar.activeStatus?.detail).toBe('2 / 4 (1 failed)');
+
+        act(() => {
+            result.current.uploadStatus.incrementProgress(true);
+            result.current.uploadStatus.incrementProgress(true);
+        });
+        expect(result.current.statusBar.activeStatus?.message).toBe('Upload complete (1 of 4 failed)');
+    });
+
+    it('starts at zero after the previous selection finishes', () => {
+        const { result } = renderHook(
+            () => ({
+                uploadStatus: useUploadStatus(),
+                statusBar: useStatusBar(),
+            }),
+            { wrapper }
+        );
+
+        act(() => {
+            result.current.uploadStatus.startUpload(1);
+            result.current.uploadStatus.incrementProgress(false);
+        });
+        act(() => {
+            result.current.uploadStatus.startUpload(2);
+            vi.advanceTimersByTime(3000);
+        });
+
+        expect(result.current.statusBar.activeStatus?.message).toBe('Uploading images');
+        expect(result.current.statusBar.activeStatus?.detail).toBe('0 / 2');
+    });
+
     it('isAborted returns correct state', () => {
         const { result } = renderHook(
             () => ({
