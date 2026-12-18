@@ -3,9 +3,11 @@
 
 """Unit tests for AI-VAD video anomaly detection model."""
 
+import pytest
 import torch
 
 from anomalib.models.video.ai_vad import AiVad
+from anomalib.models.video.ai_vad.clip import clip
 
 
 class TestAiVadFeatureExtractor:
@@ -54,3 +56,23 @@ class TestAiVadFeatureExtractor:
 
         # features should be empty because there are no boxes
         assert torch.vstack(pose_features).numel() == 0
+
+
+def test_clip_loads_pinned_safetensors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test that ViT-B/16 is fetched from the pinned safetensors file and download errors propagate."""
+    calls = []
+
+    def fake_download(*args, **kwargs) -> str:
+        calls.append((args, kwargs))
+        msg = "offline"
+        raise OSError(msg)
+
+    monkeypatch.setattr(clip, "hf_hub_download", fake_download)
+    with pytest.raises(OSError, match="offline"):
+        clip.load("ViT-B/16", download_root="clip-cache")
+    assert calls == [
+        (
+            ("timm/vit_base_patch16_clip_224.openai", "open_clip_model.safetensors"),
+            {"revision": "977e3dd0ec55ab8da155f2fbeb6b5f54948b6e3d", "cache_dir": "clip-cache"},
+        ),
+    ]
