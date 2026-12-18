@@ -171,6 +171,7 @@ def load(
 
         download_root: str
             path to download the model files; by default, it uses "~/.cache/clip"
+            (the Hugging Face cache for models in `_HF_MODELS`)
 
     Returns:
         model : torch.nn.Module
@@ -181,7 +182,9 @@ def load(
     """
     if name in _HF_MODELS:
         repo_id, filename, revision = _HF_MODELS[name]
-        model = build_model(load_file(hf_hub_download(repo_id, filename, revision=revision))).to(device)
+        model = build_model(
+            load_file(hf_hub_download(repo_id, filename, revision=revision, cache_dir=download_root))
+        ).to(device)
         if str(device) == "cpu":
             model.float()
         return model, _transform(model.visual.input_resolution)

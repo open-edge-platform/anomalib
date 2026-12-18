@@ -28,6 +28,8 @@ See Also:
     - :mod:`.utils`: Utility functions for scoring and aggregation
 """
 
+import hashlib
+import io
 from collections.abc import Callable
 from copy import copy
 from pathlib import Path
@@ -38,7 +40,6 @@ from torch.nn.modules.linear import Identity
 from torchvision.transforms import Compose, ToPILImage
 
 from anomalib.data import InferenceBatch
-from anomalib.data.utils.download import check_hash
 from anomalib.models.components import BufferListMixin, DynamicBufferMixin
 
 from .prompting import create_prompt_ensemble
@@ -149,10 +150,18 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
         full SHA-256 matches the pinned value.
         """
         checkpoint_path = open_clip.download_pretrained(open_clip.get_pretrained_cfg(self.backbone, self.pretrained))
-        check_hash(Path(checkpoint_path), PRETRAINED_SHA256)
-        # Safe to unpickle: the file is verified against the pinned hash above.
+        # Hash and load the same in-memory bytes so the file cannot change in between.
+        data = Path(checkpoint_path).read_bytes()
+        calculated_hash = hashlib.sha256(data).hexdigest()
+        if calculated_hash != PRETRAINED_SHA256:
+            msg = (
+                f"Calculated hash {calculated_hash} of downloaded file {checkpoint_path} "
+                f"does not match the required hash {PRETRAINED_SHA256}."
+            )
+            raise ValueError(msg)
+        # Safe to unpickle: the bytes are verified against the pinned hash above.
         # nosemgrep: trailofbits.python.pickles-in-pytorch.pickles-in-pytorch
-        state_dict = torch.load(checkpoint_path, map_location="cpu", weights_only=False)  # nosec B614
+        state_dict = torch.load(io.BytesIO(data), map_location="cpu", weights_only=False)  # nosec B614
         self.clip.load_state_dict(state_dict)
 
     def setup(self, class_name: str | None = None, reference_images: torch.Tensor | None = None) -> None:
