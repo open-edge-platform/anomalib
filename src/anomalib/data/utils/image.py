@@ -26,7 +26,7 @@ Example:
 
 import logging
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import cv2
@@ -297,12 +297,43 @@ def get_image_height_and_width(image_size: int | Sequence[int]) -> tuple[int, in
     return height_and_width
 
 
+_ORIENTATION_TRANSFORMS: dict[int, Callable[[np.ndarray], np.ndarray]] = {
+    2: lambda img: img[:, ::-1],
+    3: lambda img: img[::-1, ::-1],
+    4: lambda img: img[::-1],
+    5: lambda img: np.swapaxes(img, 0, 1),
+    6: lambda img: np.rot90(img, k=3, axes=(0, 1)),
+    7: lambda img: np.swapaxes(img[::-1, ::-1], 0, 1),
+    8: lambda img: np.rot90(img, k=1, axes=(0, 1)),
+}
+
+
+def _apply_tiff_orientation(image: np.ndarray, orientation: int) -> np.ndarray:
+    """Apply the TIFF ``Orientation`` tag (274) to an image in storage order.
+
+    Mirrors what Pillow does for the 8-bit path, so the same file decodes to the
+    same spatial content whichever reader handles it. Values outside ``1..8`` are
+    ignored, as Pillow does.
+
+    Args:
+        image (np.ndarray): Image in storage order, ``[H, W]`` or ``[H, W, C]``.
+        orientation (int): Value of the TIFF ``Orientation`` tag.
+
+    Returns:
+        np.ndarray: The transformed image.
+    """
+    transform = _ORIENTATION_TRANSFORMS.get(orientation)
+    return transform(image) if transform is not None else image
+
+
 def _read_high_bit_depth_tiff(path: Path) -> np.ndarray | None:
     """Read a grayscale or RGB TIFF above 8 bits as ``[H, W, 3]`` float32 in ``[0, 1]``.
 
     Pillow's RGB conversion loses precision for these images. Other TIFFs (8-bit,
     bilevel, palette, CMYK, ...) return ``None`` so Pillow handles their photometric
     conversion.
+
+    The TIFF ``Orientation`` tag is applied here as well, matching the Pillow path.
     """
     with tifffile.TiffFile(path) as tif:
         page = tif.pages.first
@@ -314,6 +345,8 @@ def _read_high_bit_depth_tiff(path: Path) -> np.ndarray | None:
         image = page.asarray()
         if page.planarconfig == tifffile.PLANARCONFIG.SEPARATE and image.ndim == 3:
             image = np.moveaxis(image, 0, -1)
+        orientation_tag = page.tags.get("Orientation")
+        image = _apply_tiff_orientation(image, int(orientation_tag.value) if orientation_tag is not None else 1)
 
     if image.ndim == 2:
         image = image[..., None]
