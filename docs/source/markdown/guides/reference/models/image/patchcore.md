@@ -7,6 +7,8 @@
     :alt: PatchCore Architecture
 ```
 
+In `fit()`, PatchCore applies coreset subsampling to the patch embeddings collected from normal training images. During inference, it uses the resulting memory bank to find the nearest neighbour of each test patch embedding.
+
 ## Using Different Backbones
 
 PatchCore extracts intermediate feature maps from a backbone network. When changing the backbone, the selected `layers` must match valid layer names in that backbone.
