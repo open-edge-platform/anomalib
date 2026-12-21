@@ -121,6 +121,34 @@ class TestReadImage:
         assert torch.isclose(img_tensor.max(), torch.tensor(1.0))
 
     @staticmethod
+    def test_read_16bit_png(tmp_path: Path) -> None:
+        """Test ``read_image`` reads 16-bit grayscale PNG without clipping at 255."""
+        test_file = tmp_path / "test_16bit.png"
+        data_16bit = np.array([[0, 1000], [32767, 65535]], dtype=np.uint16)
+        Image.fromarray(data_16bit).save(test_file)
+
+        img_np = read_image(test_file)
+        assert img_np.shape == (2, 2, 3)
+        assert img_np.dtype == np.float32
+        np.testing.assert_allclose(img_np[..., 0], data_16bit / 65535, rtol=0, atol=1e-6)
+        # 1000 and 32767 must stay distinct instead of both clipping to 1.0.
+        assert img_np[0, 1, 0] < img_np[1, 0, 0] < 1.0
+
+        img_tensor = read_image(test_file, as_tensor=True)
+        assert img_tensor.shape == (3, 2, 2)
+        assert img_tensor.dtype == torch.float32
+        torch.testing.assert_close(img_tensor, torch.from_numpy(img_np).permute(2, 0, 1))
+
+    @staticmethod
+    def test_read_8bit_png_unchanged(tmp_path: Path) -> None:
+        """Test ``read_image`` keeps the Pillow path for 8-bit grayscale PNG."""
+        test_file = tmp_path / "test_8bit.png"
+        Image.fromarray(np.array([[0, 128], [255, 64]], dtype=np.uint8)).save(test_file)
+
+        img_np = read_image(test_file)
+        np.testing.assert_allclose(img_np[..., 0], np.array([[0, 128], [255, 64]]) / 255.0)
+
+    @staticmethod
     def test_read_planar_rgb_tiff(tmp_path: Path) -> None:
         """Test ``read_image`` returns channel-last data for planar 16-bit RGB TIFFs."""
         test_file = tmp_path / "planar.tiff"

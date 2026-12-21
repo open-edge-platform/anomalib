@@ -328,6 +328,20 @@ def _read_high_bit_depth_tiff(path: Path) -> np.ndarray | None:
     return np.clip(image.astype(np.float32) / scale, 0.0, 1.0)
 
 
+def _read_high_bit_depth_grayscale(pil_image: Image.Image) -> np.ndarray | None:
+    """Read a 16-bit grayscale image (e.g. PNG) as ``[H, W, 3]`` float32 in ``[0, 1]``.
+
+    Pillow's RGB conversion clips these images at 255. Depending on the Pillow
+    version, a 16-bit grayscale PNG opens as mode ``I;16`` or as 32-bit mode ``I``
+    with values up to 65535. Other modes return ``None`` so Pillow handles them.
+    """
+    if not (pil_image.mode.startswith("I;16") or (pil_image.mode == "I" and pil_image.format == "PNG")):
+        return None
+    image = np.asarray(pil_image).astype(np.float32)
+    image = np.clip(image / float(np.iinfo(np.uint16).max), 0.0, 1.0)
+    return np.repeat(image[..., None], 3, axis=-1)
+
+
 def read_image(path: str | Path, as_tensor: bool = False) -> torch.Tensor | np.ndarray:
     """Read RGB image from disk.
 
@@ -349,13 +363,17 @@ def read_image(path: str | Path, as_tensor: bool = False) -> torch.Tensor | np.n
     """
     path = Path(path)
     image_np = _read_high_bit_depth_tiff(path) if path.suffix.lower() in {".tiff", ".tif"} else None
-    if image_np is not None:
-        image = torch.from_numpy(image_np).permute(2, 0, 1) if as_tensor else image_np
-    else:
+    if image_np is None:
         with Image.open(path) as pil_image:
-            rgb_image = pil_image.convert("RGB")
-        image = to_dtype(to_image(rgb_image), torch.float32, scale=True) if as_tensor else np.array(rgb_image) / 255.0
-    return image
+            image_np = _read_high_bit_depth_grayscale(pil_image)
+            if image_np is None:
+                rgb_image = pil_image.convert("RGB")
+                return (
+                    to_dtype(to_image(rgb_image), torch.float32, scale=True)
+                    if as_tensor
+                    else np.array(rgb_image) / 255.0
+                )
+    return torch.from_numpy(image_np).permute(2, 0, 1) if as_tensor else image_np
 
 
 def read_mask(path: str | Path, as_tensor: bool = False) -> torch.Tensor | np.ndarray:
