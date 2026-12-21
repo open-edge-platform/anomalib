@@ -322,7 +322,7 @@ class GlassModel(nn.Module):
                 ref_num_patches[1],
             )
             features_ = features_.permute(0, 4, 5, 1, 2, 3)
-            features_ = features_.reshape(len(features_), -1, *features_.shape[-3:])
+            features_ = features_.flatten(1, 2)
             patch_features[i] = features_
 
         patch_features = [x.reshape(-1, *x.shape[-3:]) for x in patch_features]
