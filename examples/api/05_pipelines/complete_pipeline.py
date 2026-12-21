@@ -58,14 +58,11 @@ predictions = engine.predict(
 # Process results
 print("\nProcessing Results...")
 if predictions is not None:
-    for prediction in predictions:
-        image_path = prediction.image_path
-        anomaly_score = prediction.pred_score
-    is_anomalous = prediction.pred_label > 0.5
-
-    print(f"Image: {image_path}")
-    print(f"Anomaly Score: {anomaly_score:.3f}")
-    print(f"Is Anomalous: {is_anomalous}\n")
+    for batch in predictions:
+        for item in batch:
+            print(f"Image: {item.image_path}")
+            print(f"Anomaly Score: {item.pred_score.item():.3f}")
+            print(f"Is Anomalous: {bool(item.pred_label)}\n")
 
 # 3. Export Phase
 # --------------
