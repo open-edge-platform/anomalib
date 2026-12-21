@@ -1,8 +1,11 @@
-# Copyright (C) 2024 Intel Corporation
+# Copyright (C) 2024-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """Unit tests for the WinCLIP torch model."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -10,7 +13,58 @@ import open_clip
 import pytest
 import torch
 
+from anomalib.models import WinClip
 from anomalib.models.image.winclip.torch_model import WinClipModel
+
+
+@pytest.mark.parametrize(("k_shot", "scales"), [(0, (2,)), (2, (2, 3))])
+def test_export_reload_in_fresh_process(
+    k_shot: int,
+    scales: tuple[int, ...],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Verify an exported WinCLIP predicts without running its constructor at load time."""
+    torch.manual_seed(0)
+    clip = open_clip.CLIP(
+        embed_dim=32,
+        vision_cfg={"layers": 1, "width": 64, "patch_size": 8, "image_size": 32},
+        text_cfg={"layers": 1, "width": 64, "heads": 1},
+    )
+    monkeypatch.setattr(open_clip, "create_model_and_transforms", lambda *_args: (clip, None, None))
+    monkeypatch.setattr(WinClipModel, "_load_pretrained_weights", lambda _model: None)
+    model = WinClip(k_shot=k_shot, scales=scales, pre_processor=False, post_processor=False, visualizer=False).eval()
+    references = torch.rand(k_shot, 3, 32, 32) if k_shot else None
+    model.model.setup("bottle", references)
+    image = torch.rand(1, 3, 32, 32)
+    expected = model(image)
+    exported = model.to_torch(tmp_path)
+    inputs = tmp_path / "reference.pt"
+    torch.save((image, expected.pred_score, expected.anomaly_map), inputs)
+
+    subprocess.run(  # noqa: S603 - fixed script, locally generated artifact
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+import torch
+from anomalib.deploy import TorchInferencer
+
+model_path, reference_path = sys.argv[1:]
+inferencer = TorchInferencer(model_path, device="cpu")
+image, score, anomaly_map = torch.load(reference_path, weights_only=True)
+predictions = inferencer.predict(image)
+torch.testing.assert_close(predictions.pred_score, score)
+torch.testing.assert_close(predictions.anomaly_map, anomaly_map)
+""",
+            str(exported),
+            str(inputs),
+        ],
+        env={**os.environ, "TRUST_REMOTE_CODE": "1"},
+        check=True,
+        timeout=90,
+    )
 
 
 class TestSetupWinClipModel:

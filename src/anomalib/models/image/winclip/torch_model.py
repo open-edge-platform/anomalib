@@ -1,4 +1,4 @@
-# Copyright (C) 2024 Intel Corporation
+# Copyright (C) 2024-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """PyTorch model implementation of WinCLIP for zero-/few-shot anomaly detection.
@@ -76,16 +76,6 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
         apply_transform (bool, optional): Whether to apply default CLIP transform to
             inputs. Defaults to ``False``.
 
-    Attributes:
-        clip (CLIP): CLIP model for image and text encoding.
-        grid_size (tuple[int]): Size of feature map grid.
-        k_shot (int): Number of reference images for few-shot detection.
-        scales (tuple[int]): Scales of sliding windows.
-        masks (list[torch.Tensor] | None): Masks for sliding window locations.
-        _text_embeddings (torch.Tensor | None): Text embeddings for prompt ensemble.
-        _visual_embeddings (list[torch.Tensor] | None): Multi-scale reference embeddings.
-        _patch_embeddings (torch.Tensor | None): Patch embeddings for reference images.
-
     Example:
         >>> from anomalib.models.image.winclip.torch_model import WinClipModel
         >>> # Zero-shot mode
@@ -133,10 +123,11 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
         self.clip.visual.output_tokens = True
         self.grid_size = self.clip.visual.grid_size
 
-        # register buffers
-        self.register_buffer_list("masks", self._generate_masks(), persistent=False)  # no need to save masks
+        # Keep the original per-scale buffer names for existing .pt and .ckpt files.
+        for index, mask in enumerate(self._generate_masks()):
+            self.register_buffer(f"_masks_{index}", mask, persistent=False)
+            self.register_buffer(f"__visual_embeddings_{index}", torch.empty(0))
         self.register_buffer("_text_embeddings", torch.empty(0))
-        self.register_buffer_list("_visual_embeddings", [torch.empty(0) for _ in self.scales])
         self.register_buffer("_patch_embeddings", torch.empty(0))
 
         # setup
@@ -461,7 +452,9 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
         Args:
             images (torch.Tensor): Reference images of shape ``(K, C, H, W)``.
         """
-        _, self._visual_embeddings, self._patch_embeddings = self.encode_image(images)
+        _, visual_embeddings, self._patch_embeddings = self.encode_image(images)
+        for index, embedding in enumerate(visual_embeddings):
+            setattr(self, f"__visual_embeddings_{index}", embedding)
 
     def _generate_masks(self) -> list[torch.Tensor]:
         """Prepare multi-scale sliding window masks.
@@ -474,6 +467,25 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
             ``(n_patches_per_mask, n_masks)``.
         """
         return [make_masks(self.grid_size, scale, 1) for scale in self.scales]
+
+    @property
+    def masks(self) -> list[torch.Tensor]:
+        """Get the registered sliding-window masks in scale order.
+
+        Returns:
+            list[torch.Tensor]: Masks for each sliding-window scale.
+        """
+        return [getattr(self, f"_masks_{index}") for index in range(len(self.scales))]
+
+    @masks.setter
+    def masks(self, values: list[torch.Tensor]) -> None:
+        """Update the sliding-window masks in scale order.
+
+        Args:
+            values (list[torch.Tensor]): New masks for each scale.
+        """
+        for index, mask in enumerate(values):
+            setattr(self, f"_masks_{index}", mask)
 
     @property
     def transform(self) -> Compose:
@@ -514,10 +526,11 @@ class WinClipModel(DynamicBufferMixin, BufferListMixin, nn.Module):
         Raises:
             RuntimeError: If visual embeddings not collected via ``setup``.
         """
-        if self._visual_embeddings[0].numel() == 0:
+        embeddings = [getattr(self, f"__visual_embeddings_{index}") for index in range(len(self.scales))]
+        if embeddings[0].numel() == 0:
             msg = "Visual embeddings have not been collected. Pass some reference images to the model using ``setup``."
             raise RuntimeError(msg)
-        return self._visual_embeddings
+        return embeddings
 
     @property
     def patch_embeddings(self) -> torch.Tensor:
