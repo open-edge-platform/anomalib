@@ -4,6 +4,8 @@
 """Tests for SquarePad transform."""
 
 import torch
+from torchvision.transforms.v2 import Resize
+from torchvision.tv_tensors import Mask
 
 from anomalib.data.transforms.square_pad import SquarePad
 
@@ -57,6 +59,18 @@ class TestSquarePadFloat:
 
 class TestSquarePadBool:
     """Tests for ``SquarePad`` with boolean (mask) tensors."""
+
+    @staticmethod
+    def test_mask_type_is_preserved_for_resize() -> None:
+        """Padded masks remain typed so later transforms can resize them."""
+        transform = SquarePad()
+        mask = Mask(torch.ones(2, 100, 200, dtype=torch.bool))
+
+        padded = transform(mask)
+        resized = Resize((32, 32))(padded)
+
+        assert isinstance(padded, Mask)
+        assert resized.shape == torch.Size([2, 32, 32])
 
     @staticmethod
     def test_mask_becomes_square() -> None:

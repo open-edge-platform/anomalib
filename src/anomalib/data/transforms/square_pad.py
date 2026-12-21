@@ -22,6 +22,7 @@ from typing import Any
 import torch
 from torch.nn import functional as F  # noqa: N812
 from torchvision.transforms.v2 import Transform
+from torchvision.tv_tensors import wrap
 
 
 class SquarePad(Transform):
@@ -59,8 +60,8 @@ class SquarePad(Transform):
         padding = (pad_w // 2, pad_w - pad_w // 2, pad_h // 2, pad_h - pad_h // 2)
         # Boolean masks (e.g. gt_mask) do not support replication padding.
         if inpt.dtype == torch.bool:
-            return F.pad(inpt, padding, mode="constant", value=0)
-        return F.pad(inpt, padding, mode="replicate")
+            return wrap(F.pad(inpt, padding, mode="constant", value=0), like=inpt)
+        return wrap(F.pad(inpt, padding, mode="replicate"), like=inpt)
 
     def transform(self, inpt: torch.Tensor, params: dict[str, Any]) -> torch.Tensor:
         """Wrapper for ``_transform``.
