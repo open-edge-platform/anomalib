@@ -33,6 +33,7 @@ from services import ResourceNotFoundError
 from services.dataset_snapshot_service import DatasetSnapshotService
 from services.exceptions import DeviceNotFoundError, ResourceType
 from services.system_service import SystemService
+from utils.anomaly_map import get_anomaly_map_region, get_default_transform, place_anomaly_map
 
 DEFAULT_DEVICE = "CPU"
 
@@ -311,13 +312,25 @@ class ModelService:
 
         # Run entire prediction pipeline in a single thread
         # This includes image processing, model inference, and result processing
-        response_data = await asyncio.to_thread(cls._run_prediction_pipeline, inference_model, image_bytes)
+        response_data = await asyncio.to_thread(
+            cls._run_prediction_pipeline, inference_model, image_bytes, model.architecture
+        )
 
         return PredictionResponse(**response_data)
 
     @staticmethod
-    def _run_prediction_pipeline(inference_model: OpenVINOInferencer, image_bytes: bytes) -> dict:
-        """Run the complete prediction pipeline in a single thread."""
+    def _run_prediction_pipeline(
+        inference_model: OpenVINOInferencer,
+        image_bytes: bytes,
+        architecture: str | None = None,
+    ) -> dict:
+        """Run the complete prediction pipeline in a single thread.
+
+        If the model's pre-processing center-crops the input (e.g. Dinomaly), the anomaly
+        map is placed over the cropped region of a canvas with the image's aspect ratio,
+        and the rest of the heatmap is transparent, so it lines up with the image when
+        overlaid.
+        """
         # Process image
         npd = np.frombuffer(image_bytes, np.uint8)
         numpy_image = cv2.imdecode(npd, -1)
@@ -336,6 +349,10 @@ class ModelService:
             raise ValueError("Prediction returned no anomaly map")
 
         arr = pred.anomaly_map.squeeze()  # Remove dimensions of size 1
+        if architecture is not None:
+            image_size = (numpy_image.shape[0], numpy_image.shape[1])
+            region = get_anomaly_map_region(get_default_transform(architecture), image_size)
+            arr = place_anomaly_map(arr, image_size, region)
         arr_scaled = (arr * 255).astype(np.uint8)  # Scale to 0-255 and convert to uint8
         # convert to color map
         heatmap = cv2.applyColorMap(arr_scaled, cv2.COLORMAP_JET)
