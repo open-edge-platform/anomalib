@@ -17,7 +17,7 @@ velocity, pose and deep features for anomaly detection.
 Example:
     >>> from anomalib.models.video import AiVad
     >>> from anomalib.data import Avenue
-    >>> from anomalib.data.utils import VideoTargetFrame
+    >>> from anomalib.data.datasets.base.video import VideoTargetFrame
     >>> from anomalib.engine import Engine
 
     >>> # Initialize model and datamodule
@@ -104,7 +104,7 @@ class AiVad(MemoryBankMixin, AnomalibModule):
     Example:
         >>> from anomalib.models.video import AiVad
         >>> from anomalib.data import Avenue
-        >>> from anomalib.data.utils import VideoTargetFrame
+        >>> from anomalib.data.datasets.base.video import VideoTargetFrame
         >>> from anomalib.engine import Engine
 
         >>> # Initialize model and datamodule
