@@ -1,4 +1,4 @@
-# Copyright (C) 2022-2025 Intel Corporation
+# Copyright (C) 2022-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """Module that tracks the min and max values of the observations in each batch.
@@ -98,11 +98,11 @@ class _MinMax(Metric):
         self.min = torch.min(self.min, torch.min(predictions))
         self.max = torch.max(self.max, torch.max(predictions))
 
-    def compute(self) -> tuple[torch.Tensor, torch.Tensor]:
+    def compute(self) -> torch.Tensor:
         """Compute final minimum and maximum values.
 
         Returns:
-            tuple[torch.Tensor, torch.Tensor]: Tuple containing the (min, max)
+            torch.Tensor: Tensor of shape (2,) containing the (min, max)
                 values tracked across all batches
         """
         return torch.stack([self.min, self.max])
