@@ -136,6 +136,30 @@ Model parameters can be configured using:
 examples/configs/model/l2bt.yaml
 ```
 
+### Teacher backbone
+
+L2BT uses a frozen DINO teacher loaded through `timm`. Set `encoder_name` to a
+supported DINOv2 or DINOv3 model name; layer indices default to a middle and
+final block for that encoder. For example:
+
+```yaml
+model:
+  class_path: anomalib.models.L2BT
+  init_args:
+    encoder_name: vit_base_patch16_dinov3
+    image_size: [512, 512]
+```
+
+Timm DINOv2 backbones include small, base, large, and giant variants (with or
+without register tokens). DINOv3 backbones include tiny, small, small-plus,
+base, large, and huge-plus variants, including the `_qkvb` variants when
+available in timm 1.0.31 or newer. DINOv3 checkpoints are gated by
+[Meta's DINOv3 license](https://github.com/facebookresearch/dinov3/blob/main/LICENSE)
+and require accepting the terms on Hugging Face before downloading. Anomalib
+does not bundle these weights. Inputs whose dimensions are not divisible by
+the selected patch size are edge-padded internally; anomaly maps retain the
+configured image size.
+
 ## Benchmark
 
 All results gathered with seed `42` and `max_epochs=50`.
@@ -143,6 +167,10 @@ All results gathered with seed `42` and `max_epochs=50`.
 > **Note:** The original paper uses high-resolution images (1036×1036) with `lr=0.001`, whereas anomalib
 > defaults to 224×224 with `lr=1e-4`. These differences explain the gap between reproduced and
 > paper-reported metrics (paper: MVTec AD I-AUROC 0.988, VisA I-AUROC 0.964).
+
+> **Note:** The VisA results below predate a preprocessing fix. Non-square training images were then
+> stretched instead of square-padded, so current results on VisA can differ. MVTec AD images are square
+> and are not affected.
 
 ## [MVTec AD Dataset](https://www.mvtec.com/company/research/datasets/mvtec-ad)
 

@@ -73,9 +73,9 @@ class L2BT(AnomalibModule):
     Args:
         lr (float): Learning rate for student network optimization.
             Defaults to ``1e-4``.
-        layers (Sequence[int]): Indices of Vision Transformer layers used for
-            feature extraction. Must be a sequence of exactly two indices.
-            Defaults to ``(7, 11)``.
+        layers (Sequence[int] | None): Indices of transformer layers used for
+            feature extraction. Must contain exactly two indices. If ``None``,
+            defaults to a middle and final layer for the selected encoder.
         blur_w_l (int): Lower bound for blur kernel width in augmentation.
             Defaults to ``5``.
         blur_w_u (int): Upper bound for blur kernel width in augmentation.
@@ -100,6 +100,10 @@ class L2BT(AnomalibModule):
             If ``True``, uses default. Defaults to ``True``.
         visualizer (Visualizer | bool, optional): Visualizer to display results.
             If ``True``, uses default. Defaults to ``True``.
+        encoder_name (str): Timm DINOv2 or DINOv3 backbone name. Defaults to
+            ``"vit_base_patch14_reg4_dinov2"``.
+        image_size (tuple[int, int] | None): Target input resolution. Defaults to
+            ``None``, which keeps the existing ``(224, 224)`` size.
 
     Example:
         >>> from anomalib.models.image import L2BT
@@ -122,7 +126,7 @@ class L2BT(AnomalibModule):
     def __init__(
         self,
         lr: float = 1e-4,
-        layers: Sequence[int] = (7, 11),
+        layers: Sequence[int] | None = None,
         blur_w_l: int = 5,
         blur_w_u: int = 7,
         blur_pad_l: int = 2,
@@ -134,7 +138,11 @@ class L2BT(AnomalibModule):
         post_processor: PostProcessor | bool = True,
         evaluator: Evaluator | bool = True,
         visualizer: Visualizer | bool = True,
+        encoder_name: str = "vit_base_patch14_reg4_dinov2",
+        image_size: tuple[int, int] | None = None,
     ) -> None:
+        if pre_processor is True:
+            pre_processor = type(self).configure_pre_processor(image_size)
         super().__init__(
             pre_processor=pre_processor,
             post_processor=post_processor,
@@ -152,6 +160,7 @@ class L2BT(AnomalibModule):
             blur_repeats_l=blur_repeats_l,
             blur_repeats_u=blur_repeats_u,
             topk_ratio=topk_ratio,
+            encoder_name=encoder_name,
         )
 
     @property
