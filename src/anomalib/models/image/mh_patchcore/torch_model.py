@@ -4,6 +4,7 @@
 """PyTorch implementation of MH-PatchCore."""
 
 from collections.abc import Sequence
+from math import gcd
 
 import torch
 from torch import nn
@@ -39,6 +40,15 @@ def _adaptive_avg_pool1d(
     features = features.reshape(features.shape[0], 1, input_length)
     if not torch.onnx.is_in_onnx_export():
         return F.adaptive_avg_pool1d(features, output_length).squeeze(1)
+
+    # Each period has identical window boundaries when the reduced ratio has remainder zero or one.
+    periods = gcd(input_length, output_length)
+    period_length = input_length // periods
+    stride, remainder = divmod(period_length, output_length // periods)
+    if stride > 0 and remainder <= 1:
+        windows = features.reshape(features.shape[0], periods, period_length)
+        pooled = F.avg_pool1d(windows, kernel_size=stride + remainder, stride=stride)
+        return pooled.reshape(features.shape[0], output_length)
 
     flattened = features.squeeze(1)
     positions = torch.arange(output_length, device=flattened.device)

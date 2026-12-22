@@ -3,6 +3,7 @@
 
 """Unit tests for the MH-PatchCore embedding pipeline."""
 
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -11,6 +12,7 @@ from _pytest.monkeypatch import MonkeyPatch
 from torch import nn
 
 from anomalib.data import InferenceBatch
+from anomalib.models import MHPatchcore
 from anomalib.models.image.mh_patchcore import torch_model
 from anomalib.models.image.mh_patchcore.anomaly_map import AnomalyMapGenerator
 from anomalib.models.image.mh_patchcore.components import CovarianceWhitening, MergeReduceMemoryBank, StreamingPCA
@@ -132,6 +134,48 @@ def test_export_pooling_matches_adaptive_average_pooling(monkeypatch: MonkeyPatc
     actual = _adaptive_avg_pool1d(features, input_length=4608)
 
     torch.testing.assert_close(actual, expected)
+
+
+@torch.no_grad()
+def test_openvino_export_preserves_scores_and_maps(tmp_path: Path) -> None:
+    """Check the exported pooling and whitening together on the CPU plugin."""
+    pytest.importorskip("onnx")
+    pytest.importorskip("onnxscript")
+    ov = pytest.importorskip("openvino")
+    generator = torch.Generator().manual_seed(42)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        model = MHPatchcore(pre_trained=False, pre_processor=False, post_processor=False, visualizer=False).eval()
+    core = model.model
+    dimensions = 296
+    core.pca.components = torch.randn(dimensions, 1024, generator=generator) / 32
+    core.pca.projected_mean = torch.rand(dimensions, generator=generator)
+    core.pca.num_components = torch.tensor(dimensions)
+    core.covariance.whitening_matrix = torch.eye(dimensions, dtype=torch.float64) + 0.01 * torch.rand(
+        dimensions,
+        dimensions,
+        generator=generator,
+        dtype=torch.float64,
+    )
+    references = torch.rand(2, 3, 224, 224, generator=generator)
+    embeddings = core.generate_embedding(core.feature_extractor(references))
+    projected = core.pca(embeddings)
+    # Center on the reference data so squared distances do not subtract large, nearly equal norms.
+    core.covariance.mean = projected.mean(dim=0, dtype=torch.float64)
+    core.memory_bank.bank = core.covariance(projected)[::6].float()
+
+    images = torch.rand(2, 3, 224, 224, generator=generator)
+    expected = model(images)
+    path = model.to_openvino(tmp_path, input_size=(224, 224), onnx_kwargs={"opset_version": 18})
+    compiled = ov.Core().compile_model(
+        str(path),
+        "CPU",
+        {"INFERENCE_PRECISION_HINT": "f32", "INFERENCE_NUM_THREADS": 4},
+    )
+    result = compiled(images.numpy())
+
+    torch.testing.assert_close(torch.from_numpy(result["pred_score"]), expected.pred_score, atol=1e-3, rtol=2e-4)
+    torch.testing.assert_close(torch.from_numpy(result["anomaly_map"]), expected.anomaly_map, atol=1e-3, rtol=2e-4)
 
 
 def test_forward_uses_mocked_feature_extractor(model: MHPatchcoreModel) -> None:
