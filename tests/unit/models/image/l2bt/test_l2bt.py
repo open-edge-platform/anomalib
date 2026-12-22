@@ -11,6 +11,7 @@ from torch import nn
 
 from anomalib.models.image.l2bt import teacher as l2bt_teacher
 from anomalib.models.image.l2bt import torch_model as l2bt_torch_model
+from anomalib.models.image.l2bt.anomaly_map import L2BTAnomalyMapGenerator
 from anomalib.models.image.l2bt.lightning_model import L2BT
 from anomalib.models.image.l2bt.teacher import FeatureExtractor, _default_layers
 from anomalib.models.image.l2bt.torch_model import L2BTModel
@@ -86,6 +87,17 @@ def test_inference_supports_resolution_not_divisible_by_patch_size(model: L2BTMo
     output = model(torch.randn(1, 3, 1036, 1036))
 
     assert output.anomaly_map.shape == (1, 1, 1036, 1036)
+
+
+def test_anomaly_map_aligns_with_patch_padded_input() -> None:
+    """Crop the padded patch grid instead of squeezing it onto the unpadded image."""
+    generator = L2BTAnomalyMapGenerator(patch_size=14, blur_repeats_l=0, blur_repeats_u=0)
+    features = [torch.randn(1, 4, 8) for _ in range(4)]
+
+    padded_map, _ = generator(*features, output_size=(28, 28))
+    cropped_map, _ = generator(*features, output_size=(20, 22))
+
+    torch.testing.assert_close(cropped_map, padded_map[..., :20, :22])
 
 
 def test_invalid_input_shape(model: L2BTModel) -> None:
