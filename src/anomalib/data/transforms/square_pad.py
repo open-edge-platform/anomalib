@@ -22,16 +22,15 @@ from typing import Any
 import torch
 from torch.nn import functional as F  # noqa: N812
 from torchvision.transforms.v2 import Transform
-from torchvision.tv_tensors import wrap
+from torchvision.tv_tensors import Mask, TVTensor, wrap
 
 
 class SquarePad(Transform):
     """Pad a tensor to a square by replicating edge pixels.
 
     Pads the shorter spatial dimension so that height and width are equal.
-    Images use replication padding (edge pixels are repeated). Boolean masks
-    use constant padding with ``0`` since ``replication_pad2d`` does not
-    support boolean tensors.
+    Images use replication padding (edge pixels are repeated). Masks
+    (``Mask`` or boolean tensors) use constant padding with ``0``.
 
     Example:
         >>> import torch
@@ -58,10 +57,14 @@ class SquarePad(Transform):
         pad_h = max_side - h
         pad_w = max_side - w
         padding = (pad_w // 2, pad_w - pad_w // 2, pad_h // 2, pad_h - pad_h // 2)
-        # Boolean masks (e.g. gt_mask) do not support replication padding.
-        if inpt.dtype == torch.bool:
-            return wrap(F.pad(inpt, padding, mode="constant", value=0), like=inpt)
-        return wrap(F.pad(inpt, padding, mode="replicate"), like=inpt)
+        # Masks are zero-padded so anomalies are not replicated into the padding
+        # (replication also does not support boolean or 2D tensors).
+        if isinstance(inpt, Mask) or inpt.dtype == torch.bool:
+            output = F.pad(inpt, padding, mode="constant", value=0)
+        else:
+            output = F.pad(inpt, padding, mode="replicate")
+        # Only tv_tensors need re-wrapping; wrapping a plain tensor breaks torch.export.
+        return wrap(output, like=inpt) if isinstance(inpt, TVTensor) else output
 
     def transform(self, inpt: torch.Tensor, params: dict[str, Any]) -> torch.Tensor:
         """Wrapper for ``_transform``.
