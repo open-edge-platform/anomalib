@@ -169,7 +169,7 @@ class Dsr(AnomalibModule):
             self.trainer.max_epochs,
         )
         self.second_phase = int(num_steps * self.upsampling_train_ratio)
-        anneal = int(0.8 * self.second_phase)
+        anneal = max(1, int(0.8 * self.second_phase))
         optimizer_d = torch.optim.Adam(
             params=list(self.model.image_reconstruction_network.parameters())
             + list(self.model.subspace_restriction_module_hi.parameters())
