@@ -168,6 +168,10 @@ All results gathered with seed `42` and `max_epochs=50`.
 > defaults to 224×224 with `lr=1e-4`. These differences explain the gap between reproduced and
 > paper-reported metrics (paper: MVTec AD I-AUROC 0.988, VisA I-AUROC 0.964).
 
+> **Note:** The VisA results below predate a preprocessing fix. Non-square training images were then
+> stretched instead of square-padded, so current results on VisA can differ. MVTec AD images are square
+> and are not affected.
+
 ## [MVTec AD Dataset](https://www.mvtec.com/company/research/datasets/mvtec-ad)
 
 ### Image-Level AUC
