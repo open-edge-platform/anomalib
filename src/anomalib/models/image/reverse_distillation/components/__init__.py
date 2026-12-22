@@ -3,8 +3,9 @@
 
 """PyTorch modules for the Reverse Distillation model implementation.
 
-This module contains the core components used in the Reverse Distillation model
-architecture, including the bottleneck layer and decoder network.
+This module contains the bottleneck components used in the Reverse Distillation
+model architecture. The decoder network lives in
+:mod:`anomalib.models.components.backbone`, which shares it with other models.
 
 The components work together to learn a compact representation of normal images
 through distillation and reconstruction:
@@ -13,9 +14,10 @@ through distillation and reconstruction:
 
 Example:
     >>> from anomalib.models.image.reverse_distillation.components import (
+    ...     OCBE,
     ...     get_bottleneck_layer,
-    ...     get_decoder
     ... )
+    >>> from anomalib.models.components.backbone import get_decoder
     >>> bottleneck = get_bottleneck_layer()
     >>> decoder = get_decoder()
 
@@ -24,6 +26,6 @@ See Also:
         Bottleneck layer implementation
 """
 
-from .bottleneck import get_bottleneck_layer
+from .bottleneck import OCBE, get_bottleneck_layer
 
-__all__ = ["get_bottleneck_layer"]
+__all__ = ["OCBE", "get_bottleneck_layer"]
