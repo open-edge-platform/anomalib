@@ -139,6 +139,8 @@ def test_export_pooling_matches_adaptive_average_pooling(monkeypatch: MonkeyPatc
 @torch.no_grad()
 def test_openvino_export_preserves_scores_and_maps(tmp_path: Path) -> None:
     """Check the exported pooling and whitening together on the CPU plugin."""
+    pytest.importorskip("onnx")
+    pytest.importorskip("onnxscript")
     ov = pytest.importorskip("openvino")
     generator = torch.Generator().manual_seed(42)
     with torch.random.fork_rng(devices=[]):
@@ -149,7 +151,6 @@ def test_openvino_export_preserves_scores_and_maps(tmp_path: Path) -> None:
     core.pca.components = torch.randn(dimensions, 1024, generator=generator) / 32
     core.pca.projected_mean = torch.rand(dimensions, generator=generator)
     core.pca.num_components = torch.tensor(dimensions)
-    core.covariance.mean = torch.rand(dimensions, generator=generator, dtype=torch.float64)
     core.covariance.whitening_matrix = torch.eye(dimensions, dtype=torch.float64) + 0.01 * torch.rand(
         dimensions,
         dimensions,
@@ -158,7 +159,10 @@ def test_openvino_export_preserves_scores_and_maps(tmp_path: Path) -> None:
     )
     references = torch.rand(2, 3, 224, 224, generator=generator)
     embeddings = core.generate_embedding(core.feature_extractor(references))
-    core.memory_bank.bank = core.covariance(core.pca(embeddings))[::6].float()
+    projected = core.pca(embeddings)
+    # Center on the reference data so squared distances do not subtract large, nearly equal norms.
+    core.covariance.mean = projected.mean(dim=0, dtype=torch.float64)
+    core.memory_bank.bank = core.covariance(projected)[::6].float()
 
     images = torch.rand(2, 3, 224, 224, generator=generator)
     expected = model(images)
@@ -170,7 +174,6 @@ def test_openvino_export_preserves_scores_and_maps(tmp_path: Path) -> None:
     )
     result = compiled(images.numpy())
 
-    # Near-duplicate features lose a few float32 digits when the squared norms cancel.
     torch.testing.assert_close(torch.from_numpy(result["pred_score"]), expected.pred_score, atol=1e-3, rtol=2e-4)
     torch.testing.assert_close(torch.from_numpy(result["anomaly_map"]), expected.anomaly_map, atol=1e-3, rtol=2e-4)
 
