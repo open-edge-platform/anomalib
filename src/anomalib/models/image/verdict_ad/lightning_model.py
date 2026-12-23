@@ -50,6 +50,9 @@ class VerdictAD(MemoryBankMixin, AnomalibModule):
             checkpoint restoration. Defaults to AnomalyDINO with a DINOv2-L encoder.
             VerdictAD owns preprocessing, postprocessing, evaluation, and visualization.
         decision_prompts (dict[str, str] | None): Optional free/reference/crop/box question overrides.
+
+    Raises:
+        ValueError: If the detector or its wrapper settings are invalid.
     """
 
     def __init__(

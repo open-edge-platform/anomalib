@@ -50,6 +50,9 @@ class VerdictADModel(DynamicBufferMixin, nn.Module):
         detector (AnomalyDINOModel | PatchcoreModel | DinomalyModel | None): Configured
             PyTorch detector. Defaults to AnomalyDINO with a DINOv2-L encoder.
         decision_prompts (dict[str, str] | None): Optional free/reference/crop/box question overrides.
+
+    Raises:
+        ValueError: If the detector or refinement settings are invalid.
     """
 
     def __init__(
@@ -93,6 +96,8 @@ class VerdictADModel(DynamicBufferMixin, nn.Module):
     def forward(self, images: torch.Tensor, global_step: int = 0) -> torch.Tensor | InferenceBatch:
         """Collect references and train Dinomaly; refine predictions in evaluation.
 
+        Collect normal references and call ``fit()`` before running inference.
+
         Args:
             images (torch.Tensor): RGB images ``(B, 3, H, W)`` in ``[0, 1]``.
             global_step (int): Dinomaly's progressive loss schedule step.
@@ -102,7 +107,6 @@ class VerdictADModel(DynamicBufferMixin, nn.Module):
 
         Raises:
             ValueError: If images are not finite RGB floats in ``[0, 1]``.
-            RuntimeError: If evaluation is requested before fitting.
         """
         if images.ndim != 4 or images.shape[1] != 3 or images.numel() == 0:
             msg = "Expected a nonempty RGB image batch (B, 3, H, W)."

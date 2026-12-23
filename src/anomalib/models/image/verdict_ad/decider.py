@@ -223,6 +223,9 @@ class ClefFlash:
 
         Returns:
             torch.Tensor: One float32 logit per requested decision on ``device``.
+
+        Raises:
+            RuntimeError: If the decision model or its processor did not initialize.
         """
         records = decision_records(
             image,
