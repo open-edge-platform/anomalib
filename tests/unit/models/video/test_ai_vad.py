@@ -8,6 +8,7 @@ import torch
 
 from anomalib.models.video.ai_vad import AiVad
 from anomalib.models.video.ai_vad.clip import clip
+from anomalib.models.video.ai_vad.density import GroupedKNNEstimator
 
 
 class TestAiVadFeatureExtractor:
@@ -56,6 +57,27 @@ class TestAiVadFeatureExtractor:
 
         # features should be empty because there are no boxes
         assert torch.vstack(pose_features).numel() == 0
+
+
+class TestGroupedKNNEstimator:
+    """Test the grouped KNN density estimator of the AiVad model."""
+
+    @staticmethod
+    def test_normalization_statistics_cover_all_groups() -> None:
+        """Test that the max statistic is the largest distance over all groups, not only the last one."""
+        estimator = GroupedKNNEstimator(n_neighbors=1)
+        # The group with the largest leave-one-group-out distance (9) is visited first.
+        estimator.update(torch.tensor([[10.0, 0.0]]), group="video_c")
+        estimator.update(torch.tensor([[0.0, 0.0]]), group="video_a")
+        estimator.update(torch.tensor([[1.0, 0.0]]), group="video_b")
+        estimator.fit()
+
+        assert estimator.min == pytest.approx(1.0)
+        assert estimator.max == pytest.approx(9.0)
+
+        # distance of 4 to the nearest memory bank entry -> (4 - 1) / (9 - 1)
+        scores = estimator.predict(torch.tensor([[5.0, 0.0]]))
+        torch.testing.assert_close(scores, torch.tensor([0.375]))
 
 
 def test_clip_loads_pinned_safetensors(monkeypatch: pytest.MonkeyPatch) -> None:
