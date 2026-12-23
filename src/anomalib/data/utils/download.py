@@ -4,7 +4,7 @@
 """Helper functions for downloading datasets with progress bars and hash verification.
 
 This module provides utilities for:
-- Showing progress bars during downloads with ``urlretrieve``
+- Showing progress bars during downloads
 - Verifying file hashes
 - Safely extracting compressed files
 """
@@ -20,14 +20,19 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from tarfile import TarFile, TarInfo
-from urllib.request import urlretrieve
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 from tqdm import tqdm
 
+from anomalib import __version__
 from anomalib.data.utils.path import is_within_directory
 
 logger = logging.getLogger(__name__)
+
+# Some dataset hosts (e.g. mvtec-datasets.com behind Cloudflare) reject Python's default urllib User-Agent.
+USER_AGENT = f"anomalib/{__version__}"
+DOWNLOAD_TIMEOUT = 60  # seconds without data before a download is aborted
 
 
 @dataclass
@@ -337,13 +342,26 @@ def download_and_extract(root: Path, info: DownloadInfo) -> None:
         logger.info("Downloading the %s dataset.", info.name)
         # audit url. allowing only http:// or https://
         if info.url.startswith("http://") or info.url.startswith("https://"):
-            with DownloadProgressBar(unit="B", unit_scale=True, miniters=1, desc=info.name) as progress_bar:
+            partial_file_path = downloaded_file_path.with_name(downloaded_file_path.name + ".part")
+            request = Request(info.url, headers={"User-Agent": USER_AGENT})  # noqa: S310
+            with (
+                # URL scheme is restricted to http(s) above.
                 # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected # noqa: ERA001, E501
-                urlretrieve(  # noqa: S310  # nosec B310
-                    url=f"{info.url}",
-                    filename=downloaded_file_path,
-                    reporthook=progress_bar.update_to,
-                )
+                urlopen(request, timeout=DOWNLOAD_TIMEOUT) as response,  # noqa: S310  # nosec B310
+                partial_file_path.open("wb") as file,
+                DownloadProgressBar(
+                    unit="B",
+                    unit_scale=True,
+                    miniters=1,
+                    desc=info.name,
+                    total=int(response.headers.get("Content-Length", 0)) or None,
+                ) as progress_bar,
+            ):
+                while chunk := response.read(1024 * 1024):
+                    file.write(chunk)
+                    progress_bar.update(len(chunk))
+            # Rename only once complete so an interrupted download is not reused as a finished archive.
+            partial_file_path.replace(downloaded_file_path)
             logger.info("Checking the hash of the downloaded file.")
             check_hash(downloaded_file_path, info.hashsum)
         else:

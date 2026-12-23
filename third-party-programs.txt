@@ -87,6 +87,11 @@ terms are listed below.
     Copyright (c) 2024-2026 Niccolò Ferrari, https://github.com/NickF93/GRD-Net
     SPDX-License-Identifier: MIT
 
-19. VerdictAD refinement and decision queries (anomalib.models.image.verdict_ad)
+19. Plotly.js basic bundle v3.1.0 (docs/source/_static/vendor/plotly-basic-3.1.0.min.js)
+    Copyright (c) 2016-2024 Plotly Technologies Inc., https://github.com/plotly/plotly.js
+    SPDX-License-Identifier: MIT
+    License: docs/source/_static/vendor/plotly-LICENSE
+
+20. VerdictAD refinement and decision queries (anomalib.models.image.verdict_ad)
     Shangquan Sun and contributors, https://github.com/sgstq0811/VerdictAD-Jev-AD
     SPDX-License-Identifier: Apache-2.0

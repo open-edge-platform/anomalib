@@ -112,3 +112,61 @@ def test_dataset_rejects_image_symlink_escape(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="outside"):
         LIBADDataset(root=tmp_path / "root", category="1_wrinkling")
+
+
+def test_move_category_rejects_unknown_name(tmp_path: Path) -> None:
+    """Reject an archive entry whose name is not a known category."""
+    root = tmp_path / "root"
+    root.mkdir()
+    item = tmp_path / "not_a_category"
+    item.mkdir()
+
+    with pytest.raises(FileNotFoundError, match="Unexpected entry"):
+        LIBAD(root=root)._move_category(item)  # noqa: SLF001
+
+
+def test_move_category_skips_existing_symlink_destination(tmp_path: Path) -> None:
+    """Skip installing into a destination name that is already a symlink, instead of following it."""
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (root / "1_wrinkling").symlink_to(outside)
+
+    item = tmp_path / "1_wrinkling"
+    item.mkdir()
+
+    LIBAD(root=root)._move_category(item)  # noqa: SLF001
+
+    assert item.is_dir()  # left untouched, not moved into the symlink
+    assert list(outside.iterdir()) == []  # nothing was written outside root
+
+
+def test_move_category_skips_broken_symlink_destination(tmp_path: Path) -> None:
+    """Skip a destination name that is a dangling symlink rather than replacing it blindly."""
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "1_wrinkling").symlink_to(tmp_path / "does_not_exist")
+
+    item = tmp_path / "1_wrinkling"
+    item.mkdir()
+
+    LIBAD(root=root)._move_category(item)  # noqa: SLF001
+
+    assert item.is_dir()
+    assert (root / "1_wrinkling").is_symlink()
+
+
+def test_move_category_skips_existing_directory_instead_of_nesting(tmp_path: Path) -> None:
+    """Skip an already-installed category instead of nesting a re-download inside it."""
+    root = tmp_path / "root"
+    (root / "1_wrinkling").mkdir(parents=True)
+    (root / "1_wrinkling" / "normal").mkdir()
+
+    item = tmp_path / "1_wrinkling"
+    (item / "anomaly").mkdir(parents=True)
+
+    LIBAD(root=root)._move_category(item)  # noqa: SLF001
+
+    # the pre-existing install is untouched, and the re-download was not nested inside it
+    assert {p.name for p in (root / "1_wrinkling").iterdir()} == {"normal"}

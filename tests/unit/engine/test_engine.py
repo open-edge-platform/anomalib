@@ -6,7 +6,9 @@
 from pathlib import Path
 
 import pytest
+import torch
 import yaml
+from pytest_mock import MockerFixture
 
 from anomalib.data import MVTecAD
 from anomalib.engine import Engine
@@ -115,3 +117,56 @@ class TestEngine:
         _, _, datamodule = Engine.from_config(config_path=fxt_full_config_path, **override_kwargs)
         assert datamodule.train_batch_size == 1
         assert datamodule.num_workers == 1
+
+
+class TestAutoAcceleratorXPU:
+    """Test that ``accelerator="auto"`` resolves to XPU when available."""
+
+    @staticmethod
+    def _resolved_accelerator(mocker: MockerFixture, xpu_available: bool, **engine_kwargs) -> str | None:
+        mocker.patch("torch.xpu.is_available", return_value=xpu_available)
+        trainer = mocker.patch("anomalib.engine.engine.Trainer")
+        Engine(**engine_kwargs)._setup_trainer(Padim(pre_trained=False))  # noqa: SLF001
+        return trainer.call_args.kwargs.get("accelerator")
+
+    def test_auto_accelerator_resolves_to_xpu(self, mocker: MockerFixture) -> None:
+        """No accelerator given and XPU available -> xpu."""
+        assert self._resolved_accelerator(mocker, xpu_available=True) == "xpu"
+
+    def test_explicit_auto_resolves_to_xpu(self, mocker: MockerFixture) -> None:
+        """``accelerator="auto"`` and XPU available -> xpu."""
+        assert self._resolved_accelerator(mocker, xpu_available=True, accelerator="auto") == "xpu"
+
+    def test_auto_accelerator_unchanged_without_xpu(self, mocker: MockerFixture) -> None:
+        """XPU unavailable -> left to Lightning (cuda/cpu)."""
+        assert self._resolved_accelerator(mocker, xpu_available=False, accelerator="auto") == "auto"
+        assert self._resolved_accelerator(mocker, xpu_available=False) is None
+
+    def test_explicit_accelerator_not_overridden(self, mocker: MockerFixture) -> None:
+        """Explicit accelerator is never overridden."""
+        assert self._resolved_accelerator(mocker, xpu_available=True, accelerator="cpu") == "cpu"
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("engine_kwargs", "expected_index"),
+        [
+            ({}, 0),
+            ({"devices": 1}, 0),
+            ({"accelerator": "xpu", "devices": [1]}, 1),
+            ({"accelerator": "xpu", "devices": "auto"}, 0),
+        ],
+    )
+    def test_builds_trainer_on_selected_xpu_device(
+        mocker: MockerFixture,
+        tmp_path: Path,
+        engine_kwargs: dict,
+        expected_index: int,
+    ) -> None:
+        """Real Trainer gets a strategy rooted on the selected XPU device, not CPU or xpu:0."""
+        mocker.patch("torch.xpu.is_available", return_value=True)
+        mocker.patch("torch.xpu.device_count", return_value=2)
+        # Padim forces ``devices=1``; drop it so the requested device reaches the strategy.
+        mocker.patch.object(Padim, "trainer_arguments", new_callable=mocker.PropertyMock, return_value={})
+        engine = Engine(default_root_dir=tmp_path, **engine_kwargs)
+        engine._setup_trainer(Padim(pre_trained=False))  # noqa: SLF001
+        assert engine.trainer.strategy.root_device == torch.device("xpu", expected_index)

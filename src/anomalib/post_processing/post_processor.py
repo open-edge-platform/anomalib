@@ -13,9 +13,11 @@ The post-processor handles:
     - Formatting results for downstream use
 
 Example:
+    >>> import torch
+    >>> from anomalib.data import InferenceBatch
     >>> from anomalib.post_processing import PostProcessor
     >>> post_processor = PostProcessor(image_sensitivity=0.5)
-    >>> predictions = post_processor(anomaly_maps=anomaly_maps)
+    >>> predictions = post_processor(InferenceBatch(anomaly_map=torch.rand(1, 1, 32, 32)))
 """
 
 from typing import Any
@@ -46,18 +48,20 @@ class PostProcessor(nn.Module, Callback):
         enable_threshold_matching (bool, optional): Use image-level threshold for pixel-level predictions when
             pixel-level threshold is not available, and vice-versa.
             Defaults to True.
-        image_sensitivity (float | None, optional): Sensitivity value for image-level
+        image_sensitivity (float): Sensitivity value for image-level
             predictions. Higher values make the model more sensitive to anomalies.
-            Defaults to None.
-        pixel_sensitivity (float | None, optional): Sensitivity value for pixel-level
+            Defaults to 0.5.
+        pixel_sensitivity (float): Sensitivity value for pixel-level
             predictions. Higher values make the model more sensitive to anomalies.
-            Defaults to None.
+            Defaults to 0.5.
         **kwargs: Additional keyword arguments passed to parent class.
 
     Example:
+        >>> import torch
+        >>> from anomalib.data import InferenceBatch
         >>> from anomalib.post_processing import PostProcessor
         >>> post_processor = PostProcessor(image_sensitivity=0.5)
-        >>> predictions = post_processor(anomaly_maps=anomaly_maps)
+        >>> predictions = post_processor(InferenceBatch(anomaly_map=torch.rand(1, 1, 32, 32)))
     """
 
     def __init__(
@@ -338,7 +342,7 @@ class PostProcessor(nn.Module, Callback):
 
         Args:
             preds (torch.Tensor | None): Predictions to threshold.
-            threshold (float): Threshold value.
+            threshold (torch.Tensor): Threshold value.
 
         Returns:
             torch.Tensor | None: Thresholded predictions or None if input is None.
@@ -361,9 +365,9 @@ class PostProcessor(nn.Module, Callback):
 
         Args:
             preds (torch.Tensor | None): Predictions to normalize.
-            norm_min (float): Minimum value for normalization.
-            norm_max (float): Maximum value for normalization.
-            threshold (float): Threshold value.
+            norm_min (torch.Tensor): Minimum value for normalization.
+            norm_max (torch.Tensor): Maximum value for normalization.
+            threshold (torch.Tensor): Threshold value.
 
         Returns:
             torch.Tensor | None: Normalized predictions or None if input is None.

@@ -32,7 +32,7 @@
 # - test-type: Type of tests to run
 # - codecov-token: Token for coverage upload
 # - max-test-time: Maximum test duration
-# - device: Device to run tests on (cpu/gpu)
+# - device: Device to run tests on (cpu/cuda/xpu; gpu = cuda)
 # - enable-cache: Enable pip caching
 #
 # Outputs:
@@ -57,7 +57,7 @@ inputs:
   python-version:
     description: "Python version to use"
     required: false
-    default: "3.10"
+    default: "3.11"
   test-type:
     description: "Type of tests to run (unit/integration/all)"
     required: false
@@ -70,7 +70,7 @@ inputs:
     required: false
     default: "3600"
   device:
-    description: "Device to run tests on (cpu/gpu)"
+    description: "Device to run tests on (cpu/cuda/xpu; gpu = cuda)"
     required: false
     default: "gpu"
   enable-cache:
@@ -101,7 +101,7 @@ runs:
         cache-dependency-path: ${{ inputs.enable-cache == 'true' && 'pyproject.toml' || '' }}
 
     - name: Set up uv
-      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
     # Install FFmpeg system libraries required by torchcodec at import time.
     # The cpu/cuda torchcodec wheels dynamically link libavutil/libavcodec from
@@ -138,12 +138,19 @@ runs:
         # Select the hardware extra matching the runner to avoid pulling CUDA
         # wheels (torch + nvidia-*) onto CPU-only runners, which breaks
         # torchcodec at import time. See issue #3050.
-        if [ "$INPUTS_DEVICE" = "cpu" ]; then
-          uv pip install ".[dev,cpu]"
-        else
-          uv pip install ".[dev,cu126]"
-        fi
+        case "$INPUTS_DEVICE" in
+          cpu) uv pip install ".[dev,cpu]" ;;
+          xpu) uv pip install ".[dev,xpu]" ;;
+          cuda | gpu) uv pip install ".[dev,cu126]" ;;
+          *) echo "::error::Unknown device: $INPUTS_DEVICE"; exit 1 ;;
+        esac
         uv pip install codecov
+
+        # Fail instead of silently running GPU tests on CPU (e.g. broken driver).
+        case "$INPUTS_DEVICE" in
+          xpu) python -c "import sys, torch; sys.exit(not torch.xpu.is_available())" || { echo "::error::torch.xpu is not available"; exit 1; } ;;
+          cuda | gpu) python -c "import sys, torch; sys.exit(not torch.cuda.is_available())" || { echo "::error::torch.cuda is not available"; exit 1; } ;;
+        esac
 
     # Determine which tests to run based on input
     - name: Determine test scope

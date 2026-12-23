@@ -439,7 +439,7 @@ class GRDNet(AnomalibModule):
         self.log("train_contextual_loss", contextual_loss, logger=True)
         self.contextual_loss_mean.reset()
 
-    def validation_step(self, batch: Batch, *args, **kwargs) -> STEP_OUTPUT:
+    def validation_step(self, batch: Batch, *args: object, **kwargs: object) -> STEP_OUTPUT:
         """Predict anomaly scores and maps for a validation batch.
 
         Args:

@@ -6,17 +6,61 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+<!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->
+
+## [v2.9.2] - 2026-12-18
+
 ### Added
 
-- 🚀 **model**: Add VerdictAD to refine AnomalyDINO, PatchCore, and Dinomaly predictions with configurable visual decision questions by @andersendsa ([#3918](https://github.com/open-edge-platform/anomalib/issues/3918))
-
-### Removed
+- 🚀 **benchmark**: Add a benchmark dashboard and nightly runs, support Lightning trainer overrides in benchmark configs, and record the Anomalib version in benchmark results by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4000
 
 ### Changed
 
-### Deprecated
+- 🔄 **engine**: Select Intel XPU when available and `accelerator` is unset or `"auto"`. Pin `accelerator="cpu"` to keep running on CPU on those systems. Single-device XPU runs also get the correct strategy automatically by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4018
+- 🔒 **deps**: Update the locked Soup Sieve 4.x version for security fixes where supported by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4026
+- 🔧 **deps**: Refresh locked library dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/4027 and update GitHub Actions dependencies by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3974
+- 🔧 **ci**: Run integration tests on self-hosted CUDA or Intel XPU runners by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4019 and reuse dataset downloads when a persistent mount is available by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4025
+- 🔧 **benchmark**: Keep the nightly benchmark on CUDA runners by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4024 and refresh the dashboard after publishing nightly results by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/4017
+- 📚 **metrics**: Clarify that `Evaluator(compute_on_cpu=True)` offloads list-based TorchMetrics state on single-device runs by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4003
+- 📚 **engine**: Document when `Engine` runs validation for zero-shot and few-shot models without a checkpoint by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/3997
 
 ### Fixed
+
+- 🐞 **data**: Make the documented `anomalib.data.datasets` imports work for `KaputtDataset`, `MVTecLOCODataset`, and `RealIADDataset` by @VenishPaneliya in https://github.com/open-edge-platform/anomalib/pull/4013
+- 📚 **examples**: Correct the post-processor imports and `InferenceBatch` examples, and point tiled ensemble users to the training-and-evaluation script by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4004
+- 🐞 **model**: Preserve dynamic batch sizes in Glass exports. Re-export existing models if an older ONNX or OpenVINO export rejects single-image inputs by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3973
+- 🐞 **model**: Restore WinCLIP and AI-VAD compatibility with PyTorch 2.16. AI-VAD now downloads its ViT-B/16 weights from Hugging Face in safetensors format by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4045
+
+## [v2.9.1] - 2026-12-11
+
+### Changed
+
+- 📚 **docstrings**: Check Google-style docstrings in `src/` with pydoclint, using a baseline so existing violations do not block contributors by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/4002
+
+### Fixed
+
+- 🐞 **model**: Preserve dynamic batch sizes in DFKDE exports so OpenVINO accepts single images and larger batches by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3971
+
+## [v2.9.0] - 2026-12-04
+
+### Removed
+
+- 💥 **deps**: Drop Python 3.10 support; the minimum supported Python version is now 3.11 by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3943
+
+### Changed
+
+- 🔧 **release**: Promote the v2.9.0 feature branch to main by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3993
+- 🔧 **ci**: Automate changelog generation and release versioning, and read the runtime version from package metadata by @samet-akcay in https://github.com/open-edge-platform/anomalib/pull/3954
+- 🔄 **engine**: Allow models to be bound at `Engine` construction and reused by later calls by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3839. Pass `callbacks=` explicitly if you previously passed callbacks as the first positional argument.
+- 🔒 **deps**: Refresh locked Pillow dependencies for security by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3982
+- 🔧 **deps**: Refresh the library lockfile by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3975
+- 🔧 **release**: Restore the development version after v2.8.0, before the move to package metadata, by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3972
+
+### Fixed
+
+- 🐞 **model**: Preserve dynamic batches in UniNet exports so OpenVINO can run single images by @rajeshgangireddy in https://github.com/open-edge-platform/anomalib/pull/3978
+- 🐞 **data**: Restore automatic downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD by switching to mvtec-datasets.com, and discard incomplete archives by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3994
+- 🐞 **visualization**: Clear image field overrides when they are set to `None` by @donnadamus in https://github.com/open-edge-platform/anomalib/pull/3037
 
 ## [v2.8.0] - 2026-11-27
 
@@ -30,6 +74,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - 🔧 **data**: Switch VAD dataset to manual download pointing to the official Google Drive link by @ashwinvaidya17 in https://github.com/open-edge-platform/anomalib/pull/3949
+- 🔧 **deps**: Refresh library and Studio lockfiles by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3925
+- 🔧 **release**: Restore the development version after the v2.7.1 release by @anomalibbot in https://github.com/open-edge-platform/anomalib/pull/3934
+- 🔒 **deps**: Update locked Pillow versions for security fixes by @oep-renovate[bot] in https://github.com/open-edge-platform/anomalib/pull/3939 and https://github.com/open-edge-platform/anomalib/pull/3956
+- 🔒 **ci**: Scan container image changes against the base image by @ivanzati in https://github.com/open-edge-platform/anomalib/pull/3953
+- 🧪 **data**: Expand fuzz-test coverage for dataset metadata path validation by @andersendsa in https://github.com/open-edge-platform/anomalib/pull/3875
 
 ### Deprecated
 

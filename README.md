@@ -11,7 +11,7 @@
 [Notebooks](examples/notebooks) •
 [License](LICENSE)
 
-![python](https://img.shields.io/badge/python-3.10%2B-green)
+![python](https://img.shields.io/badge/python-3.11%2B-green)
 ![pytorch](https://img.shields.io/badge/pytorch-2.10%2B-orange)
 ![lightning](https://img.shields.io/badge/lightning-2.6%2B-blue)
 ![openvino](https://img.shields.io/badge/openvino-2024.0%2B-purple)
@@ -31,15 +31,15 @@
 
 ---
 
-> 🌟 **Announcing v2.7.1 Release!** 🌟
+> 🌟 **Announcing v2.9.0 Release!** 🌟
 >
-> This patch release fixes data loading and sampling edge cases, restores dynamic PatchCore export batches, and updates security-sensitive dependencies. MVTec datasets currently need to be downloaded manually because upstream download URLs return 404.
+> This release raises the minimum supported Python version to 3.11, restores automatic MVTec dataset downloads, and adds model binding to `Engine`.
 >
 > Key Changes
 >
-> - **Fixes**: Avoid duplicate coreset selections, handle missing mask paths and dataset split enums correctly, and keep PatchCore export batch sizes dynamic.
-> - **Data**: MVTec AD, AD 2, 3D-AD, and LOCO AD can still use local datasets; automatic downloads are temporarily disabled while upstream URLs are unavailable.
-> - **Security**: Update MLflow and Pillow dependencies to address published advisories.
+> - **Python**: Upgrade to Python 3.11 or newer before installing v2.9.0.
+> - **Engine**: Pass your model to `Engine(model=...)` and reuse it across calls.
+> - **Data and exports**: Restore downloads for MVTec AD, AD 2, 3D-AD, and LOCO AD, and preserve dynamic batches in UniNet exports.
 >
 > We value your input! Please share feedback via [GitHub Issues](https://github.com/open-edge-platform/anomalib/issues) or our [Discussions](https://github.com/open-edge-platform/anomalib/discussions)
 

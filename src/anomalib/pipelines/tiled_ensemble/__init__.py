@@ -19,11 +19,11 @@ Configuration:
         - Training parameters (e.g., model type, trainer settings)
 
 Usage:
-    Training:
-        python tools/tiled_ensemble/train_ensemble.py \
+    Training and evaluation:
+        python tools/tiled_ensemble/train.py \
             --config tools/tiled_ensemble/ens_config.yaml
 
-    Evaluation:
+    Evaluation of an existing run:
         python tools/tiled_ensemble/eval.py \
             --config tools/tiled_ensemble/ens_config.yaml \
             --root path_to_results_dir (e.g. results/Padim/MVTec/bottle/v0)

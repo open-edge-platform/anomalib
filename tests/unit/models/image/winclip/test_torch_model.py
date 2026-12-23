@@ -3,6 +3,10 @@
 
 """Unit tests for the WinCLIP torch model."""
 
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import open_clip
 import pytest
 import torch
 
@@ -58,3 +62,15 @@ class TestSetupWinClipModel:
             _ = model.visual_embeddings
         with pytest.raises(RuntimeError):
             _ = model.patch_embeddings
+
+    @staticmethod
+    def test_rejects_checkpoint_with_wrong_hash(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """Test that a checkpoint whose hash does not match the pinned one is never unpickled."""
+        checkpoint = tmp_path / "checkpoint.pt"
+        checkpoint.write_bytes(b"not the pinned checkpoint")
+        monkeypatch.setattr(open_clip, "download_pretrained", lambda *_args, **_kwargs: str(checkpoint))
+        load = MagicMock()
+        monkeypatch.setattr(torch, "load", load)
+        with pytest.raises(ValueError, match="does not match the required hash"):
+            WinClipModel()
+        load.assert_not_called()
