@@ -362,7 +362,11 @@ def test_patchcore_checkpoint_restores_detector(tmp_path: Path, monkeypatch: pyt
         evaluator=False,
         visualizer=False,
     )
-    data = DataLoader([ImageBatch(image=torch.rand(1, 3, 56, 56), gt_label=[0])], batch_size=None)
+    data = DataLoader(
+        [ImageBatch(image=torch.rand(1, 3, 56, 56), gt_label=[0])],
+        batch_size=None,
+        pin_memory=torch.cuda.is_available(),
+    )
     trainer = Trainer(
         accelerator="cpu",
         max_epochs=1,
@@ -391,11 +395,11 @@ def test_patchcore_checkpoint_restores_detector(tmp_path: Path, monkeypatch: pyt
     monkeypatch.setattr(restored.model.decider, "predict", Mock(side_effect=AssertionError("Refinement disabled")))
     restored.model(images)
     # Earlier PR checkpoints can be loaded by providing their matching detector explicitly.
-    legacy = torch.load(checkpoint, weights_only=True)
-    legacy["hyper_parameters"]["detector"] = "patchcore"
-    legacy["hyper_parameters"]["patchcore_backbone"] = "resnet18"
     legacy_path = tmp_path / "legacy.ckpt"
-    torch.save(legacy, legacy_path)
+    with monkeypatch.context() as legacy_hparams:
+        legacy_hparams.setitem(model.hparams, "detector", "patchcore")
+        legacy_hparams.setitem(model.hparams, "patchcore_backbone", "resnet18")
+        trainer.save_checkpoint(legacy_path)
     migrated = VerdictAD.load_from_checkpoint(
         legacy_path,
         weights_only=True,
@@ -514,7 +518,11 @@ def test_dinomaly_training_refinement_and_checkpoint(tmp_path: Path, monkeypatch
     before = [parameter.detach().clone() for parameter in model.model.detector.decoder.parameters()]
     batches = [ImageBatch(image=torch.rand(1, 3, 28, 28), gt_label=[0]) for _ in range(2)]
     validation_images = torch.rand(2, 3, 28, 28)
-    validation = DataLoader([ImageBatch(image=validation_images.clone(), gt_label=[0, 1])], batch_size=None)
+    validation = DataLoader(
+        [ImageBatch(image=validation_images.clone(), gt_label=[0, 1])],
+        batch_size=None,
+        pin_memory=torch.cuda.is_available(),
+    )
     monkeypatch.setattr(
         ClefFlash,
         "predict",
@@ -532,7 +540,8 @@ def test_dinomaly_training_refinement_and_checkpoint(tmp_path: Path, monkeypatch
         limit_val_batches=1,
         default_root_dir=tmp_path,
     )
-    engine.fit(model, train_dataloaders=DataLoader(batches, batch_size=None), val_dataloaders=validation)
+    train = DataLoader(batches, batch_size=None, pin_memory=torch.cuda.is_available())
+    engine.fit(model, train_dataloaders=train, val_dataloaders=validation)
     trainer = engine.trainer
     assert trainer.max_steps == 2
     assert trainer.global_step == 2
@@ -693,9 +702,17 @@ def test_lightning_calibration_and_checkpoint(tmp_path: Path, monkeypatch: pytes
         lambda _self, _image, _refs, device, **_kwargs: torch.zeros(34, device=device),
     )
     model = VerdictAD(n_shots=1, alpha=1, gamma=1, pre_processor=False, evaluator=False, visualizer=False)
-    train = DataLoader([ImageBatch(image=torch.rand(1, 3, 28, 28), gt_label=[0])], batch_size=None)
+    train = DataLoader(
+        [ImageBatch(image=torch.rand(1, 3, 28, 28), gt_label=[0])],
+        batch_size=None,
+        pin_memory=torch.cuda.is_available(),
+    )
     validation_images = torch.rand(2, 3, 28, 28)
-    validation = DataLoader([ImageBatch(image=validation_images.clone(), gt_label=[0, 1])], batch_size=None)
+    validation = DataLoader(
+        [ImageBatch(image=validation_images.clone(), gt_label=[0, 1])],
+        batch_size=None,
+        pin_memory=torch.cuda.is_available(),
+    )
     trainer = Trainer(
         accelerator="cpu",
         max_epochs=1,
