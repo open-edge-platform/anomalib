@@ -439,7 +439,7 @@ class GroupedKNNEstimator(DynamicBufferMixin, BaseDensityEstimator):
         for group, features in grouped_features.items():
             distances = self.predict(features, group, normalize=False)
             self.min = torch.min(self.min, torch.min(distances))
-            self.max = torch.max(self.min, torch.max(distances))
+            self.max = torch.max(self.max, torch.max(distances))
 
     def _normalize(self, distances: torch.Tensor) -> torch.Tensor:
         """Normalize distance predictions.
@@ -540,7 +540,7 @@ class GMMEstimator(BaseDensityEstimator):
         """
         training_scores = self.predict(self.memory_bank, normalize=False)
         self.min = torch.min(self.min, torch.min(training_scores))
-        self.max = torch.max(self.min, torch.max(training_scores))
+        self.max = torch.max(self.max, torch.max(training_scores))
 
     def _normalize(self, density: torch.Tensor) -> torch.Tensor:
         """Normalize anomaly scores using min-max statistics.
