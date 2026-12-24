@@ -58,12 +58,12 @@ class AnomalibDataset(Dataset, ABC):
     both classification and segmentation tasks.
 
     Args:
-        transform (Transform | None, optional): Transforms to be applied to the input images.
-            Defaults to ``None``.
+        augmentations (Transform | None, optional): Augmentations that should be applied to
+            the input images. Defaults to ``None``.
 
     Example:
         >>> from torchvision.transforms.v2 import Resize
-        >>> dataset = AnomalibDataset(transform=Resize((256, 256)))
+        >>> dataset = AnomalibDataset(augmentations=Resize((256, 256)))
         >>> len(dataset)  # Get dataset length
         100
         >>> item = dataset[0]  # Get first item
@@ -72,11 +72,6 @@ class AnomalibDataset(Dataset, ABC):
 
     Note:
         The example above is illustrative and may need to be adjusted based on the specific dataset structure.
-
-    Args:
-        task (str): Task type, either 'classification' or 'segmentation'
-        augmentations (Transform, optional): Augmentations that should be applied to the input images.
-            Defaults to ``None``.
     """
 
     def __init__(self, augmentations: Transform | None = None) -> None:

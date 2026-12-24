@@ -72,7 +72,7 @@ from anomalib.data.datasets import AvenueDataset
 dataset = AvenueDataset(
     root="./datasets/avenue",
     split="test",
-    transform=transform
+    augmentations=augmentations
 )
 
 # Access an item
@@ -108,8 +108,8 @@ The dataset loading process follows these steps:
 1. **Initialization**:
 
    ```python
-   def __init__(self, transform=None):
-       self.transform = transform
+   def __init__(self, augmentations=None):
+       self.augmentations = augmentations
        self._samples = None
        self._category = None
    ```
@@ -131,8 +131,8 @@ The dataset loading process follows these steps:
        sample = self.samples.iloc[index]
        image = read_image(sample.image_path)
 
-       if self.transform:
-           image = self.transform(image)
+       if self.augmentations:
+           image = self.augmentations(image)
 
        return ImageItem(
            image=image,
@@ -178,10 +178,10 @@ class CustomDataset(AnomalibDataset):
         self,
         root: Path | str = "./datasets/Custom",
         category: str = "default",
-        transform = None,
+        augmentations = None,
         split = None,
     ):
-        super().__init__(transform=transform)
+        super().__init__(augmentations=augmentations)
 
         # Set up dataset
         self.root = Path(root)
