@@ -125,11 +125,11 @@ def _prepare_files_labels(
     if extensions is None:
         extensions = IMG_EXTENSIONS
 
-    # convert extensions to lowercase for case-insensitive matching
-    extensions = tuple(ext.lower() for ext in extensions)
-
     if isinstance(extensions, str):
         extensions = (extensions,)
+
+    # convert extensions to lowercase for case-insensitive matching
+    extensions = tuple(ext.lower() for ext in extensions)
 
     if not all(extension.startswith(".") for extension in extensions):
         msg = f"All extensions {extensions} must start with the dot"
