@@ -114,7 +114,7 @@
             "dompurify": "3.5.0"
         },
         "openapi-typescript": {
-            "minimatch": "10.2.5"
+            "minimatch": "11.0.8"
         },
         "postcss": "8.5.23",
         "rollup": "4.59.0",
