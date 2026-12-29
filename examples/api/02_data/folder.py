@@ -11,16 +11,16 @@ from pathlib import Path
 
 from anomalib.data import Folder
 
-# 1. Basic Usage with Default Structure
-# Default structure expects:
+# 1. Basic usage with a train/test layout:
 # - train/good: Normal (good) training images
 # - test/good: Normal test images
 # - test/defect: Anomalous test images
 datamodule = Folder(
     name="my_dataset",
     root=Path("./datasets/my_dataset"),
-    normal_dir="good",  # Subfolder containing normal images
-    abnormal_dir="defect",  # Subfolder containing anomalous images
+    normal_dir="train/good",
+    normal_test_dir="test/good",
+    abnormal_dir="test/defect",
 )
 
 # 2. Custom Directory Structure
@@ -28,18 +28,18 @@ datamodule = Folder(
 # my_dataset/
 # ├── train/
 # │   └── normal/         # Normal training images
-# ├── val/
-# │   ├── normal/         # Normal validation images
-# │   └── anomaly/        # Anomalous validation images
 # └── test/
 #     ├── normal/         # Normal test images
 #     └── anomaly/        # Anomalous test images
 datamodule = Folder(
     name="my_dataset",
     root=Path("./datasets/my_dataset"),
-    normal_dir="normal",  # Subfolder containing normal images
-    abnormal_dir="anomaly",  # Subfolder containing anomalous images
+    normal_dir="train/normal",
+    normal_test_dir="test/normal",
+    abnormal_dir="test/anomaly",
     train_batch_size=32,
     eval_batch_size=32,
     num_workers=8,
 )
+
+# By default, Folder splits validation samples from the test set.

@@ -171,9 +171,21 @@ images. We also have masks for the abnormal images in the test set. We
 want to train an anomaly segmentation model that will be able to detect the
 abnormal regions in the test set.
 
-### Classification with Normal and Abnormal Images
+### Segmentation with Normal and Abnormal Images
 
 We could use [Folder](../../reference/data/datamodules/image/folder.md) datamodule to load the hazelnut dataset in a format that is readable by Anomalib's models.
+
+For a dataset with multiple defect types, list only the defect directories in `abnormal_dir`. Put normal test images in a separate `normal_test_dir` and leave them out of `mask_dir`. For example, with paths relative to the dataset root:
+
+```yaml
+init_args:
+  normal_dir: train/good
+  normal_test_dir: test/good
+  abnormal_dir: [test/crack, test/cut]
+  mask_dir: [ground_truth/crack, ground_truth/cut]
+```
+
+Provide one mask per anomalous image. `Folder` sorts image and mask paths separately and pairs them in that order. Keep the same subfolder names and ordering on both sides, and give each mask a stem that contains the image stem, such as `crack/000.png` and `crack/000_mask.png`.
 
 :::::{dropdown} Code Syntax
 ::::{tab-set}
