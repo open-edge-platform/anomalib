@@ -17,7 +17,8 @@ Example:
     >>> datamodule = MVTecAD(root="./datasets/MVTecAD")  # doctest: +SKIP
     >>> model = WinClip()  # doctest: +SKIP
 
-    >>> Engine.test(model=model, datamodule=datamodule)  # doctest: +SKIP
+    >>> engine = Engine(model=model)  # doctest: +SKIP
+    >>> results = engine.test(datamodule=datamodule)  # doctest: +SKIP
 
 Paper:
     WinCLIP: Zero-/Few-Shot Anomaly Classification and Segmentation

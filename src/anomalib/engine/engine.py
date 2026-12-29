@@ -14,12 +14,13 @@ The engine handles:
 - Distributed training support
 
 Example:
-    Create and use an engine:
+    Fit a model and evaluate it on the test set in one call:
 
+    >>> from anomalib.data import MVTecAD
     >>> from anomalib.engine import Engine
-    >>> engine = Engine()
-    >>> engine.train()  # doctest: +SKIP
-    >>> engine.test()  # doctest: +SKIP
+    >>> from anomalib.models import Padim
+    >>> engine = Engine(model=Padim())  # doctest: +SKIP
+    >>> results = engine.train(datamodule=MVTecAD())  # doctest: +SKIP
 
     The engine can also be used with a custom configuration:
 
@@ -79,9 +80,9 @@ class _TrainerArgumentsCache:
             'max_epochs': 100,
             'val_check_interval': 0
         }
+        >>> from anomalib.models import Padim
         >>> model = Padim(
         ...     layers=["layer1", "layer2", "layer3"],
-        ...     input_size=(256, 256),
         ...     backbone="resnet18",
         ... )
         >>> cache.update(model)
@@ -137,8 +138,11 @@ class Engine:
 
     The Engine class wraps PyTorch Lightning's Trainer with additional
     functionality specific to anomaly detection tasks.
+    With the default ``accelerator="auto"``, the Engine selects XPU when available.
 
     Args:
+        model (AnomalibModule | None, optional): Model to use when a method call does not supply one.
+            Defaults to None.
         callbacks (list[Callback] | None, optional): Add a callback or list of
             callbacks. Defaults to None.
         logger (Logger | Iterable[Logger] | bool | None, optional): Logger (or
@@ -148,10 +152,11 @@ class Engine:
         **kwargs: Additional arguments passed to PyTorch Lightning Trainer.
 
     Example:
+        >>> from anomalib.data import MVTecAD
         >>> from anomalib.engine import Engine
-        >>> engine = Engine()
-        >>> engine.train()  # doctest: +SKIP
-        >>> engine.test()  # doctest: +SKIP
+        >>> from anomalib.models import Padim
+        >>> engine = Engine(model=Padim())  # doctest: +SKIP
+        >>> results = engine.train(datamodule=MVTecAD())  # doctest: +SKIP
 
         With custom configuration:
 
@@ -232,7 +237,7 @@ class Engine:
         """The path to the best model checkpoint.
 
         Returns:
-            str: Path to the best model checkpoint.
+            str | None: Path to the best model checkpoint, or None if there is no checkpoint callback.
         """
         if self.checkpoint_callback is None:
             return None
@@ -267,10 +272,7 @@ class Engine:
             dataset (AnomalibDataset | None, optional): Anomalib dataset.
                 Defaults to ``None``.
             versioned_dir (bool, optional): Whether to create a versioned directory.
-                Defaults to ``True``.
-
-        Raises:
-            TypeError: If the dataloader type is unknown.
+                Defaults to ``False``.
         """
         model = model or self.model
         # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
@@ -456,8 +458,7 @@ class Engine:
             datamodule (AnomalibDataModule | None, optional): Lightning datamodule.
                 If provided, dataloaders will be instantiated from this.
                 Defaults to None.
-            ckpt_path (str | None, optional): Checkpoint path. If provided, the model will be loaded from this path.
-                Defaults to None.
+            ckpt_path (str | Path | None, optional): Checkpoint to load the model from. Defaults to None.
 
         CLI Usage:
             1. you can pick a model, and you can run through the MVTec dataset.
@@ -512,8 +513,7 @@ class Engine:
             dataloaders (EVAL_DATALOADERS | None, optional): Dataloaders to be used for
                 validation.
                 Defaults to None.
-            ckpt_path (str | None, optional): Checkpoint path. If provided, the model will be loaded from this path.
-                Defaults to None.
+            ckpt_path (str | Path | None, optional): Checkpoint to load the model from. Defaults to None.
             verbose (bool, optional): Boolean to print the validation results.
                 Defaults to True.
             datamodule (AnomalibDataModule | None, optional): A :class:`~lightning.pytorch.core.datamodule
@@ -557,7 +557,7 @@ class Engine:
     ) -> _EVALUATE_OUTPUT:
         """Test the model using the trainer.
 
-        Then validates the model if needed and then tests the model.
+        Runs validation first when needed to collect normalization statistics or thresholds.
 
         Args:
             model (AnomalibModule | None, optional):
@@ -566,12 +566,8 @@ class Engine:
             dataloaders (EVAL_DATALOADERS | None, optional):
                 An iterable or collection of iterables specifying test samples.
                 Defaults to None.
-            ckpt_path (str | None, optional):
-                Either ``"best"``, ``"last"``, ``"hpc"`` or path to the checkpoint you wish to test.
-                If ``None`` and the model instance was passed, use the current weights.
-                Otherwise, the best model checkpoint from the previous ``trainer.fit`` call will be loaded
-                if a checkpoint callback is configured.
-                Defaults to None.
+            ckpt_path (str | Path | None, optional): Path to the checkpoint to test.
+                If None, test the model's current weights. Defaults to None.
             verbose (bool, optional):
                 If True, prints the test results.
                 Defaults to True.
@@ -584,32 +580,26 @@ class Engine:
             _EVALUATE_OUTPUT: A List of dictionaries containing the test results. 1 dict per dataloader.
 
         Examples:
-            # fit and test a one-class model
+            Fit and test a one-class model:
+
             >>> from anomalib.data import MVTecAD
             >>> from anomalib.models import Padim
             >>> from anomalib.engine import Engine
 
-            >>> datamodule = MVTecAD()
-            >>> model = Padim()
-            >>> model.learning_type
-            <LearningType.ONE_CLASS: 'one_class'>
+            >>> datamodule = MVTecAD()  # doctest: +SKIP
+            >>> engine = Engine(model=Padim())  # doctest: +SKIP
+            >>> engine.fit(datamodule=datamodule)  # doctest: +SKIP
+            >>> results = engine.test(datamodule=datamodule)  # doctest: +SKIP
 
-            >>> engine = Engine()
-            >>> engine.fit(model, datamodule=datamodule)
-            >>> engine.test(model, datamodule=datamodule)
+            Test a zero-shot model (requires the CLIP dependencies):
 
-            # Test a zero-shot model
             >>> from anomalib.data import MVTecAD
-            >>> from anomalib.models import Padim
             >>> from anomalib.engine import Engine
+            >>> from anomalib.models import WinClip
 
-            >>> datamodule = MVTecAD(image_size=240, normalization="clip")
-            >>> model = Padim()
-            >>> model.learning_type
-            <LearningType.ZERO_SHOT: 'zero_shot'>
-
-            >>> engine = Engine()
-            >>> engine.test(model, datamodule=datamodule)
+            >>> datamodule = MVTecAD()  # doctest: +SKIP
+            >>> engine = Engine(model=WinClip())  # doctest: +SKIP
+            >>> results = engine.test(datamodule=datamodule)  # doctest: +SKIP
 
         CLI Usage:
             1. you can pick a model.
@@ -689,7 +679,7 @@ class Engine:
                 Whether to return predictions.
                 ``True`` by default except when an accelerator that spawns processes is used (not supported).
                 Defaults to None.
-            ckpt_path (str | None, optional):
+            ckpt_path (str | Path | None, optional):
                 Either ``"best"``, ``"last"``, ``"hpc"`` or path to the checkpoint you wish to predict.
                 If ``None`` and the model instance was passed, use the current weights.
                 Otherwise, the best model checkpoint from the previous ``trainer.fit`` call will be loaded
@@ -775,7 +765,9 @@ class Engine:
         datamodule: AnomalibDataModule | None = None,
         ckpt_path: str | Path | None = None,
     ) -> _EVALUATE_OUTPUT:
-        """Fits the model and then calls test on it.
+        """Fit the model and evaluate it on the test set.
+
+        For zero- and few-shot models, run validation in place of fitting before testing.
 
         Args:
             model (AnomalibModule | None, optional): Model to be trained. Defaults to None.
@@ -788,8 +780,10 @@ class Engine:
             datamodule (AnomalibDataModule | None, optional): Lightning datamodule.
                 If provided, dataloaders will be instantiated from this.
                 Defaults to None.
-            ckpt_path (str | None, optional): Checkpoint path. If provided, the model will be loaded from this path.
-                Defaults to None.
+            ckpt_path (str | Path | None, optional): Checkpoint to load the model from. Defaults to None.
+
+        Returns:
+            _EVALUATE_OUTPUT: Test metrics, with one dictionary per test dataloader.
 
         CLI Usage:
             1. you can pick a model, and you can run through the MVTec dataset.
@@ -861,18 +855,17 @@ class Engine:
 
         Args:
             model (AnomalibModule | None, optional): Trained model. Defaults to None.
-            export_type (ExportType): Export type.
+            export_type (ExportType | str): Export format: ``"torch"``, ``"onnx"``, or ``"openvino"``.
+                Defaults to ``ExportType.OPENVINO``.
             export_root (str | Path | None, optional): Path to the output directory. If it is not set, the model is
                 exported to trainer.default_root_dir. Defaults to None.
-            model_file_name (str = "model"): Name of the exported model file. If it is not set, the model is
-                is called "model". Defaults to "model".
-            input_size (tuple[int, int] | None, optional): A statis input shape for the model, which is exported to ONNX
-                and OpenVINO format.
-                Defaults to ``None.
+            model_file_name (str): Name of the exported model file. Defaults to "model".
+            input_size (tuple[int, int] | None, optional): Static input size for ONNX and OpenVINO export.
+                Defaults to ``None``.
             compression_type (CompressionType | None, optional): Compression type for OpenVINO exporting only.
                 Defaults to ``None``.
             datamodule (AnomalibDataModule | None, optional): Lightning datamodule.
-                Must be provided if ``CompressionType.INT8_PTQ`` or `CompressionType.INT8_ACQ`` is selected
+                Must be provided if ``CompressionType.INT8_PTQ`` or ``CompressionType.INT8_ACQ`` is selected
                 (OpenVINO export only).
                 Defaults to ``None``.
             metric (Metric | str | None, optional): Metric to measure quality loss when quantizing.
@@ -896,10 +889,7 @@ class Engine:
             ckpt_path (str | Path | None): Checkpoint path. If provided, the model will be loaded from this path.
 
         Returns:
-            Path: Path to the exported model.
-
-        Raises:
-            ValueError: If Dataset, Datamodule are not provided.
+            Path | None: Path to the exported model, if the model produced an artifact.
 
         CLI Usage:
             1. To export as a torch ``.pt`` file you can run the following command.
