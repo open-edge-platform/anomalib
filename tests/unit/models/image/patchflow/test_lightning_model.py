@@ -60,3 +60,20 @@ def test_validation_step(model: Patchflow, batch: ImageBatch) -> None:
     assert hasattr(output, "anomaly_map")
     assert output.pred_score is not None
     assert output.anomaly_map is not None
+
+
+def test_metrics_without_masks() -> None:
+    """Test that the default metrics work when the dataset has no masks."""
+    batch = ImageBatch(
+        image=torch.rand(2, 3, 8, 8),
+        gt_label=torch.tensor([0, 1]),
+        anomaly_map=torch.rand(2, 8, 8),
+        pred_score=torch.rand(2),
+        pred_label=torch.tensor([0, 1]),
+        pred_mask=torch.zeros(2, 8, 8),
+    )
+
+    evaluator = Patchflow.configure_evaluator()
+
+    for metric in [*evaluator.val_metrics, *evaluator.test_metrics]:
+        metric.update(batch)
