@@ -65,6 +65,7 @@ Example:
         >>> f1_score_nonstrict.compute()  # None
 """
 
+import warnings
 from collections.abc import Sequence
 
 import torch
@@ -161,6 +162,8 @@ class AnomalibMetric:
                 self._update_count -= 1  # type: ignore[attr-defined]
                 if not self.strict:
                     # If not in strict mode, skip updating the metric but don't raise an error
+                    msg = f"Skipping metric '{self.name}' because the batch has no value for '{key}'."
+                    warnings.warn(msg, UserWarning, stacklevel=2)
                     return
                 # otherwise, raise an error
                 if not hasattr(batch, key):
