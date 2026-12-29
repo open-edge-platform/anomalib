@@ -153,7 +153,7 @@ class _PBn(Metric):
         **kwargs: Additional arguments passed to the parent ``Metric`` class.
 
     Example:
-        >>> from anomalib.metrics import _PBn
+        >>> from anomalib.metrics.pg_pb import _PBn
         >>> import torch
         >>> preds = torch.tensor([0.1, 0.4, 0.35, 0.8])
         >>> target = torch.tensor([0, 0, 1, 1])
