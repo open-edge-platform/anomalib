@@ -67,5 +67,5 @@ class UFlowLoss(nn.Module):
             Tensor: Scalar loss value combining the likelihood of hidden variables and
                 the log Jacobian determinants.
         """
-        lpz = torch.sum(torch.stack([0.5 * torch.sum(z_i**2, dim=(1, 2, 3)) for z_i in hidden_variables], dim=0))
+        lpz = torch.sum(torch.stack([0.5 * torch.sum(z_i**2, dim=(1, 2, 3)) for z_i in hidden_variables], dim=0), dim=0)
         return torch.mean(lpz - jacobians)
