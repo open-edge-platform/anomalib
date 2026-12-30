@@ -99,10 +99,10 @@ def test_subcommand_from_config_file_populates_parser(tmp_path: Path, monkeypatc
 
 
 def test_install_subcommand_skips_class_instantiation(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify that anomalib install does not instantiate classes or trigger _LazyImports.load()."""
-    from anomalib.cli.cli import AnomalibCLI, _LazyImports
+    """Verify that anomalib install does not instantiate classes or import heavy frameworks."""
+    from anomalib.cli.cli import AnomalibCLI
 
-    called: dict[str, bool] = {"before": False, "instantiate": False, "load": False}
+    called: dict[str, bool] = {"before": False, "instantiate": False}
 
     def _track_before(*_args: object, **_kwargs: object) -> None:
         called["before"] = True
@@ -110,15 +110,23 @@ def test_install_subcommand_skips_class_instantiation(monkeypatch: pytest.Monkey
     def _track_instantiate(*_args: object, **_kwargs: object) -> None:
         called["instantiate"] = True
 
-    def _track_load(*_args: object, **_kwargs: object) -> None:
-        called["load"] = True
-
     monkeypatch.setattr(AnomalibCLI, "before_instantiate_classes", _track_before)
     monkeypatch.setattr(AnomalibCLI, "instantiate_classes", _track_instantiate)
-    monkeypatch.setattr(_LazyImports, "load", classmethod(_track_load))
 
     cli = AnomalibCLI(args=["install"], run=False)
     assert cli.subcommand == "install"
     assert not called["before"], "before_instantiate_classes was called for install!"
     assert not called["instantiate"], "instantiate_classes was called for install!"
-    assert not called["load"], "_LazyImports.load() was called for install!"
+
+    code = (
+        "import sys\n"
+        "from anomalib.cli.cli import AnomalibCLI\n"
+        "cli = AnomalibCLI(args=['install'], run=False)\n"
+        "cli.before_instantiate_classes()\n"
+        "cli.instantiate_classes()\n"
+        "assert 'torch' not in sys.modules, 'torch was imported for install!'\n"
+        "assert 'lightning' not in sys.modules, 'lightning was imported for install!'\n"
+        "assert 'anomalib.models' not in sys.modules, 'anomalib.models was imported for install!'\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603
+    assert result.returncode == 0, f"Install lazy test failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
