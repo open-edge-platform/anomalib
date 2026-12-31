@@ -52,8 +52,9 @@ def _subcommand_from_config(path_str: str, known_subcommands: set[str]) -> str |
     if not isinstance(cfg, dict):
         return None
 
-    if "subcommand" in cfg and cfg["subcommand"] in known_subcommands:
-        return str(cfg["subcommand"])
+    subcommand = cfg.get("subcommand")
+    if isinstance(subcommand, str) and subcommand in known_subcommands:
+        return subcommand
     for sub in known_subcommands:
         if sub in cfg and isinstance(cfg[sub], dict):
             return sub
@@ -101,6 +102,13 @@ class _LazySubcommandDict(dict):
         parser = super().__getitem__(key)
         self._cli.populate_subcommand(key)
         return parser
+
+    def get(self, key: str, default: Any = None) -> Any:  # noqa: ANN401
+        """Return subcommand parser, populating its arguments on first access."""
+        try:
+            return self[key]
+        except KeyError:
+            return default
 
 
 class AnomalibCLI:
@@ -203,6 +211,7 @@ class AnomalibCLI:
             for action in pipeline_parser._actions:  # noqa: SLF001
                 if action.dest not in existing_dests:
                     sub_parser._add_action(action)  # noqa: SLF001
+            sub_parser.required_args.update(pipeline_parser.required_args)
 
     def add_subcommands(self, active_subcommand: str | None = None, **kwargs: Any) -> None:  # noqa: ANN401
         """Initialize base subcommands and add anomalib specific on top of it."""
@@ -243,8 +252,9 @@ class AnomalibCLI:
             for subcommand, value in pipeline_subcommands().items():
                 if active_subcommand == subcommand:
                     sub_parser = PIPELINE_REGISTRY[subcommand].get_parser()
+                    self._populated_subcommands.add(subcommand)
                 else:
-                    sub_parser = self.init_parser(**kwargs)
+                    sub_parser = ArgumentParser(**kwargs)
                 self.subcommand_parsers[subcommand] = sub_parser
                 parser_subcommands.add_subcommand(subcommand, sub_parser, help=value["description"])
 

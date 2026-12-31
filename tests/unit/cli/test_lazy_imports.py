@@ -130,3 +130,92 @@ def test_install_subcommand_skips_class_instantiation(monkeypatch: pytest.Monkey
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603
     assert result.returncode == 0, f"Install lazy test failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+
+
+def test_subcommand_from_config_ignores_malformed_subcommand(tmp_path: Path) -> None:
+    """Verify malformed config files do not raise in _subcommand_from_config or _extract_subcommand."""
+    from anomalib.cli.cli import _extract_subcommand, _subcommand_from_config
+
+    all_known = {"fit", "validate", "test", "train", "predict", "export", "install", "benchmark"}
+
+    bad_list_val = tmp_path / "bad_list_val.yaml"
+    bad_list_val.write_text("subcommand: [fit]\n")
+    assert _subcommand_from_config(str(bad_list_val), all_known) is None
+    assert _extract_subcommand(["--config", str(bad_list_val)], all_known) is None
+
+    bad_root_list = tmp_path / "bad_root_list.yaml"
+    bad_root_list.write_text("- fit\n")
+    assert _subcommand_from_config(str(bad_root_list), all_known) is None
+
+
+def test_subcommand_parser_dict_get_triggers_lazy_population() -> None:
+    """Verify subcommand_parsers.get triggers lazy population and handles missing keys."""
+    from anomalib.cli.cli import AnomalibCLI
+
+    cli = AnomalibCLI(args=["install"], run=False)
+    assert "fit" not in cli._populated_subcommands  # noqa: SLF001
+
+    sentinel = object()
+    assert cli.subcommand_parsers.get("nonexistent") is None
+    assert cli.subcommand_parsers.get("nonexistent", sentinel) is sentinel
+
+    fit_parser = cli.subcommand_parsers.get("fit")
+    assert fit_parser is not None
+    action_dests = {action.dest for action in fit_parser._actions}  # noqa: SLF001
+    assert "model" in action_dests
+    assert "data" in action_dests
+
+
+def test_lazy_pipeline_parser_preserves_required_config() -> None:
+    """Verify lazily populated pipeline subparsers keep Benchmark.get_parser()'s required --config."""
+    from anomalib.cli.cli import AnomalibCLI
+    from anomalib.pipelines.benchmark import Benchmark
+
+    ref_parser = Benchmark.get_parser()
+    ref_config_action = next(action for action in ref_parser._actions if action.dest == "config")  # noqa: SLF001
+
+    cli = AnomalibCLI(args=["install"], run=False)
+    assert "benchmark" not in cli._populated_subcommands  # noqa: SLF001
+
+    benchmark_parser = cli.subcommand_parsers.get("benchmark")
+    assert benchmark_parser is not None
+    assert "config" in benchmark_parser.required_args
+
+    lazy_config_action = next(action for action in benchmark_parser._actions if action.dest == "config")  # noqa: SLF001
+    assert type(lazy_config_action) is type(ref_config_action)
+    assert lazy_config_action.option_strings == ref_config_action.option_strings
+
+    with pytest.raises(SystemExit) as exc_info:
+        benchmark_parser.parse_args([])
+    assert exc_info.value.code == 2
+
+    parsed = benchmark_parser.parse_args(["--config", "bench.yaml"])
+    assert parsed.config == "bench.yaml"
+
+
+def test_config_file_subcommand_parses_with_real_argument_parser(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify real ArgumentParser.parse_args parses a config file defining the subcommand."""
+    from anomalib.cli.cli import AnomalibCLI
+
+    cfg_file = tmp_path / "fit_config.yaml"
+    cfg_file.write_text(
+        "subcommand: fit\n"
+        "fit:\n"
+        "  model:\n"
+        "    class_path: anomalib.models.Padim\n"
+        "  default_root_dir: ./custom_results\n",
+    )
+
+    def _noop(*_args: object, **_kwargs: object) -> None:
+        return
+
+    monkeypatch.setattr(AnomalibCLI, "before_instantiate_classes", _noop)
+    monkeypatch.setattr(AnomalibCLI, "instantiate_classes", _noop)
+
+    cli = AnomalibCLI(args=["--config", str(cfg_file)], run=False)
+    assert cli.subcommand == "fit"
+    assert cli.config["fit"]["model"]["class_path"] == "anomalib.models.Padim"
+    assert cli.config["fit"]["default_root_dir"] == Path("custom_results")
