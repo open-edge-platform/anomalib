@@ -33,6 +33,7 @@ def test_cli_help_does_not_load_torch() -> None:
         "    pass\n"
         "assert 'torch' not in sys.modules, 'torch was imported on --help!'\n"
         "assert 'anomalib.models' not in sys.modules, 'anomalib.models was imported on --help!'\n"
+        "assert 'anomalib.pipelines.benchmark' not in sys.modules, 'benchmark was imported on --help!'\n"
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603
     assert result.returncode == 0, f"Help test failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
@@ -219,3 +220,119 @@ def test_config_file_subcommand_parses_with_real_argument_parser(
     assert cli.subcommand == "fit"
     assert cli.config["fit"]["model"]["class_path"] == "anomalib.models.Padim"
     assert cli.config["fit"]["default_root_dir"] == Path("custom_results")
+
+
+def test_custom_pipeline_registration_keeps_benchmark_lazy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify custom PIPELINE_REGISTRY entries are discovered and runnable while benchmark stays lazy."""
+    from jsonargparse import ArgumentParser, Namespace
+
+    from anomalib.cli.cli import AnomalibCLI
+    from anomalib.cli.pipelines import PIPELINE_REGISTRY, pipeline_subcommands
+
+    assert PIPELINE_REGISTRY is not None
+    ran: list[str] = []
+
+    class _DummyPipeline:
+        """Custom experiment pipeline."""
+
+        @staticmethod
+        def get_parser() -> ArgumentParser:
+            parser = ArgumentParser()
+            parser.add_argument("--tag", type=str, required=True)
+            return parser
+
+        @staticmethod
+        def run(args: Namespace | None = None) -> None:
+            assert args is not None
+            ran.append(args.tag)
+
+    monkeypatch.setitem(PIPELINE_REGISTRY, "experiment", _DummyPipeline)
+
+    subcommands = pipeline_subcommands()
+    assert "benchmark" in subcommands
+    assert subcommands["experiment"]["description"] == "Custom experiment pipeline."
+
+    cli = AnomalibCLI(args=["experiment", "--tag", "v1"], run=True)
+    assert cli.subcommand == "experiment"
+    assert "tag" in {a.dest for a in cli.subcommand_parsers["experiment"]._actions}  # noqa: SLF001
+    assert ran == ["v1"]
+
+    code = (
+        "import sys\n"
+        "from jsonargparse import ArgumentParser\n"
+        "from anomalib.cli.cli import AnomalibCLI\n"
+        "from anomalib.cli.pipelines import PIPELINE_REGISTRY, pipeline_subcommands\n"
+        "class _CustomPipeline:\n"
+        "    '''Custom pipeline.'''\n"
+        "    @staticmethod\n"
+        "    def get_parser() -> ArgumentParser:\n"
+        "        p = ArgumentParser()\n"
+        "        p.add_argument('--tag', type=str, default='x')\n"
+        "        return p\n"
+        "    def run(self, args=None):\n"
+        "        pass\n"
+        "assert PIPELINE_REGISTRY is not None\n"
+        "PIPELINE_REGISTRY['custom'] = _CustomPipeline\n"
+        "subs = pipeline_subcommands()\n"
+        "assert 'benchmark' in subs and 'custom' in subs\n"
+        "assert subs['custom']['description'] == 'Custom pipeline.'\n"
+        "cli = AnomalibCLI(args=['install'], run=False)\n"
+        "assert 'custom' in cli.subcommand_parsers\n"
+        "custom_parser = cli.subcommand_parsers.get('custom')\n"
+        "assert custom_parser is not None and 'tag' in {a.dest for a in custom_parser._actions}\n"
+        "assert 'torch' not in sys.modules, 'torch was imported!'\n"
+        "assert 'anomalib.pipelines.benchmark' not in sys.modules, 'benchmark was imported!'\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603
+    assert result.returncode == 0, (
+        f"Custom pipeline lazy test failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+    )
+
+
+def test_pipeline_registry_override_delete_and_plain_dict(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify _PipelineRegistry dict operations and pipeline_subcommands with overrides, deletes, and plain dict."""
+    import anomalib.cli.pipelines as pipelines_mod
+    from anomalib.cli.pipelines import _PipelineRegistry, pipeline_subcommands
+
+    class _DummyA:
+        """Dummy pipeline A."""
+
+    class _OverrideBenchmark:
+        """Overridden benchmark pipeline."""
+
+    reg = _PipelineRegistry()
+    assert "benchmark" in reg
+    assert len(reg) == 1
+    assert list(reg) == ["benchmark"]
+    assert list(reg.keys()) == ["benchmark"]
+
+    reg["custom"] = _DummyA
+    assert list(reg) == ["benchmark", "custom"]
+    assert len(reg) == 2
+
+    del reg["benchmark"]
+    assert "benchmark" not in reg
+    assert list(reg) == ["custom"]
+    assert reg.get("benchmark") is None
+    with pytest.raises(KeyError):
+        _ = reg["benchmark"]
+
+    assert reg.pop("custom") is _DummyA
+    assert len(reg) == 0
+    assert reg.pop("missing", "fallback") == "fallback"
+    with pytest.raises(KeyError):
+        reg.pop("missing")
+
+    # Overriding "benchmark" on _PipelineRegistry uses the override's docstring
+    override_reg = _PipelineRegistry()
+    override_reg["benchmark"] = _OverrideBenchmark
+    monkeypatch.setattr(pipelines_mod, "PIPELINE_REGISTRY", override_reg)
+    assert pipeline_subcommands() == {"benchmark": {"description": "Overridden benchmark pipeline."}}
+
+    # Deleting "benchmark" removes it from pipeline_subcommands()
+    del override_reg["benchmark"]
+    assert pipeline_subcommands() == {}
+
+    # Plain dict replacement works seamlessly
+    monkeypatch.setattr(pipelines_mod, "PIPELINE_REGISTRY", {"custom": _DummyA})
+    assert pipeline_subcommands() == {"custom": {"description": "Dummy pipeline A."}}
