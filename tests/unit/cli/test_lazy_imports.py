@@ -336,3 +336,56 @@ def test_pipeline_registry_override_delete_and_plain_dict(monkeypatch: pytest.Mo
     # Plain dict replacement works seamlessly
     monkeypatch.setattr(pipelines_mod, "PIPELINE_REGISTRY", {"custom": _DummyA})
     assert pipeline_subcommands() == {"custom": {"description": "Dummy pipeline A."}}
+
+
+def test_pipeline_registry_copy_dict_and_clear_lazy_behavior() -> None:
+    """Verify _PipelineRegistry copy/dict/unpack materialize lazy entries and clear stays lazy."""
+    from collections.abc import MutableMapping
+
+    from anomalib.cli.pipelines import PIPELINE_REGISTRY, _PipelineRegistry
+    from anomalib.pipelines.benchmark import Benchmark
+
+    class _CustomPipeline:
+        """Custom pipeline."""
+
+    assert isinstance(_PipelineRegistry(), MutableMapping)
+    assert not isinstance(_PipelineRegistry(), dict)
+
+    code = (
+        "import sys\n"
+        "from anomalib.cli.pipelines import _PipelineRegistry\n"
+        "class _Custom:\n"
+        "    pass\n"
+        "reg = _PipelineRegistry()\n"
+        "assert 'benchmark' in reg\n"
+        "assert list(reg) == ['benchmark']\n"
+        "assert 'anomalib.pipelines.benchmark' not in sys.modules\n"
+        "assert 'torch' not in sys.modules\n"
+        "reg['custom'] = _Custom\n"
+        "reg.clear()\n"
+        "assert len(reg) == 0\n"
+        "assert list(reg) == []\n"
+        "assert 'benchmark' not in reg and 'custom' not in reg\n"
+        "assert 'anomalib.pipelines.benchmark' not in sys.modules\n"
+        "assert 'torch' not in sys.modules\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603
+    assert result.returncode == 0, f"Lazy clear test failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+
+    for mode in ("copy", "dict", "unpack"):
+        reg = _PipelineRegistry()
+        reg["custom"] = _CustomPipeline
+        assert reg.lazy_description("benchmark") is not None
+        if mode == "copy":
+            snapshot = reg.copy()
+        elif mode == "dict":
+            snapshot = dict(reg)
+        else:
+            snapshot = {**reg}
+        assert type(snapshot) is dict
+        assert snapshot == {"benchmark": Benchmark, "custom": _CustomPipeline}
+        assert reg.lazy_description("benchmark") is None
+
+    assert PIPELINE_REGISTRY is not None
+    assert "benchmark" in PIPELINE_REGISTRY
+    assert "custom" not in PIPELINE_REGISTRY
