@@ -6,7 +6,9 @@
 import pytest
 import torch
 
+from anomalib.callbacks import TilerConfigurationCallback
 from anomalib.data.utils.tiler import Tiler
+from anomalib.models import Patchcore
 from anomalib.models.image.patchcore import torch_model
 from anomalib.models.image.patchcore.torch_model import PatchcoreModel
 
@@ -34,3 +36,29 @@ def test_export_keeps_batch_size_dynamic(model: PatchcoreModel) -> None:
         actual, expected = exported(images), model(images)
         torch.testing.assert_close(actual.pred_score, expected.pred_score)
         torch.testing.assert_close(actual.anomaly_map, expected.anomaly_map)
+
+
+def test_tiled_float16_preserves_memory_bank_dtype() -> None:
+    """Tiling must preserve the model precision through fitting and inference."""
+    model = Patchcore(
+        backbone="resnet18",
+        layers=["layer1", "layer2"],
+        pre_trained=False,
+        num_neighbors=1,
+        precision="float16",
+        coreset_sampling_ratio=0.05,
+        pre_processor=False,
+        post_processor=False,
+        evaluator=False,
+        visualizer=False,
+    )
+    TilerConfigurationCallback(enable=True, tile_size=32, stride=32).setup(None, model, "fit")
+    images = torch.rand(1, 3, 64, 64)
+    embedding = model.model(images)
+    assert embedding.dtype == torch.float16
+    model.fit()
+    assert model.model.memory_bank.dtype == torch.float16
+    model.eval()
+    predictions = model.model(images)
+    assert predictions.pred_score.shape == (1,)
+    assert predictions.anomaly_map.shape == (1, 1, 64, 64)
