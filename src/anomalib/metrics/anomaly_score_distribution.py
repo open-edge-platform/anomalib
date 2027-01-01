@@ -1,4 +1,4 @@
-# Copyright (C) 2022-2025 Intel Corporation
+# Copyright (C) 2022-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """Compute statistics of anomaly score distributions.
@@ -77,6 +77,13 @@ class AnomalyScoreDistribution(Metric):
         self.image_std = torch.empty(0)
         self.pixel_mean = torch.empty(0)
         self.pixel_std = torch.empty(0)
+
+    def reset(self) -> None:
+        """Reset the metric state, including the accumulated scores, maps and labels."""
+        super().reset()
+        self.anomaly_maps.clear()
+        self.anomaly_scores.clear()
+        self.labels.clear()
 
     def update(
         self,
