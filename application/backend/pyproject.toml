@@ -18,7 +18,7 @@ dependencies = [
     "openvino==2025.4.1",
     "opencv-python-headless~=4.12",
     "psutil~=7.2.1",
-    "pyarrow~=23.0",
+    "pyarrow~=26.0",
     "pydantic-settings~=2.14.2",
     "requests",
     "sqlalchemy[asyncio]~=2.0",
