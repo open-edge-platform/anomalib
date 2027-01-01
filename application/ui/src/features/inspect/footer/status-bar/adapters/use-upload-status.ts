@@ -77,24 +77,17 @@ export const useUploadStatus = () => {
 
     const batchIdRef = useRef(0);
 
-    const startUpload = useCallback(
-        (total: number) => {
-            abortControllerRef.current = new AbortController();
-            batchIdRef.current += 1;
-            setProgress({ completed: 0, total, failed: 0, batchId: batchIdRef.current });
+    const startUpload = useCallback((total: number) => {
+        abortControllerRef.current = new AbortController();
+        batchIdRef.current += 1;
+        const batchId = batchIdRef.current;
 
-            setStatus({
-                id: 'batch-upload',
-                type: 'upload',
-                message: 'Uploading images',
-                detail: `0 / ${total}`,
-                progress: 0,
-                variant: 'info',
-                isCancellable: false,
-            });
-        },
-        [setStatus]
-    );
+        setProgress((current) => {
+            const previous = current.completed + current.failed < current.total ? current : INITIAL_PROGRESS;
+
+            return { ...previous, total: previous.total + total, batchId };
+        });
+    }, []);
 
     const isAborted = useCallback(() => {
         return abortControllerRef.current?.signal.aborted ?? false;
