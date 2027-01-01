@@ -26,6 +26,7 @@ Image Models:
     - Cflow (:class:`anomalib.models.image.Cflow`)
     - CFM (:class:`anomalib.models.image.CFM`)
     - CSFlow (:class:`anomalib.models.image.Csflow`)
+    - D1-AD (:class:`anomalib.models.image.D1Ad`)
     - DFKDE (:class:`anomalib.models.image.Dfkde`)
     - DFM (:class:`anomalib.models.image.Dfm`)
     - Dinomaly (:class:`anomalib.models.image.Dinomaly`)
@@ -76,6 +77,7 @@ from .image import (
     Cfa,
     Cflow,
     Csflow,
+    D1Ad,
     Dfkde,
     Dfm,
     Dinomaly,
@@ -127,6 +129,7 @@ __all__ = [
     "Cfa",
     "Cflow",
     "Csflow",
+    "D1Ad",
     "Dfkde",
     "Dfm",
     "Dinomaly",

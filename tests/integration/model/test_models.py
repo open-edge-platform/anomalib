@@ -401,6 +401,10 @@ class TestAPI:
             model.vlm_backend = MagicMock()
             model.vlm_backend.predict.return_value = "YES: Because reasons..."
 
+        if model_name == "d1_ad":
+            model.client = MagicMock()
+            model.client.score.side_effect = lambda images, *_: [0.7] * len(images)
+
         if model_name == "efficient_ad":
             max_steps = 70000
         elif model_name == "g_r_d_net":

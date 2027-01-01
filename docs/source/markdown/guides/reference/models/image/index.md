@@ -46,6 +46,13 @@ Real-Time Unsupervised Anomaly Detection via Conditional Normalizing Flows
 Fully Convolutional Cross-Scale-Flows for Image-based Defect Detection
 :::
 
+:::{grid-item-card} {material-regular}`model_training;1.5em` D1-AD
+:link: ./d1_ad
+:link-type: doc
+
+D1-AD: Liquid AI d1 Decision Model for Zero-/Few-Shot Anomaly Detection
+:::
+
 :::{grid-item-card} {material-regular}`model_training;1.5em` DFKDE
 :link: ./dfkde
 :link-type: doc
@@ -254,6 +261,7 @@ WinCLIP: Zero-/Few-Shot Anomaly Classification and Segmentation
 ./cfm
 ./cflow
 ./csflow
+./d1_ad
 ./dfkde
 ./dfm
 ./dinomaly
