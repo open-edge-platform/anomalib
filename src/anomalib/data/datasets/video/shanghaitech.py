@@ -173,8 +173,10 @@ class ShanghaiTechTestClipsIndexer(ClipsIndexer):
             return None
         frames = self.clips[video_idx][frames_idx]
 
-        vid_masks = np.load(mask_file)
-        return torch.tensor(np.take(vid_masks, frames, 0))
+        vid_masks = np.load(mask_file, mmap_mode="r")
+        # Advanced indexing copies only this clip. Keep the result contiguous even for Fortran-ordered files.
+        clip_masks = np.ascontiguousarray(vid_masks[frames.numpy()])
+        return torch.from_numpy(clip_masks)
 
     def _compute_frame_pts(self) -> None:
         """Retrieve the number of frames in each video."""
