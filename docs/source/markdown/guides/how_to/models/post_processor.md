@@ -41,13 +41,13 @@ $$
 \theta^* = \text{arg}\max_{i} F1_{i}
 $$
 
-During testing and predicting, the post-processor computes the binary classification labels by assigning a positive label (anomalous) to all anomaly scores that are higher than the threshold, and a negative label (normal) to all anomaly scores below the threshold. Given an anomaly score $s_{\text{test},i}$, the binary classifical label $\hat{y}_{\text{test},i}$ is given by:
+During testing and predicting, scores above the threshold are anomalous. Scores at or below the threshold are normal. Given an anomaly score $s_{\text{test},i}$, the binary classification label $\hat{y}_{\text{test},i}$ is given by:
 
 $$
 \hat{y}_{\text{test},i} =
 \begin{cases}
-1 & \text{if } s_{\text{test},i} \geq \theta^* \\
-0 & \text{if } s_{\text{test},i} < \theta^*
+1 & \text{if } s_{\text{test},i} > \theta^* \\
+0 & \text{if } s_{\text{test},i} \leq \theta^*
 \end{cases}
 $$
 
@@ -63,15 +63,15 @@ $$
 
 As a last step, the normalized scores are capped between 0 and 1.
 
-The $\theta^*$ term in the formula above ensures that the normalized values are centered around the threshold value, such that a value of 0.5 in the normalized domain corresponds to the value of the threshold in the un-normalized domain. This helps with interpretability of the results, as it asserts that normalized values of 0.5 and higher are labeled anomalous, while values below 0.5 are labeled normal.
+The $\theta^*$ term centers the normalized scores on the threshold, so a normalized score of 0.5 corresponds to the threshold in the raw scores. At the default sensitivity of 0.5, normalized scores above 0.5 are anomalous and scores at or below 0.5 are normal.
 
 Centering the threshold value around 0.5 has the additional advantage that it allows us to add a sensitivity parameter $\alpha$ that changes the sensitivity of the anomaly detector. In the normalized domain, the binary classification label is given by:
 
 $$
 \hat{y}_{\text{test},i} =
 \begin{cases}
-1 & \text{if } \tilde{s}_{\text{test},i} \geq 1 - \alpha \\
-0 & \text{if } \tilde{s}_{\text{test},i} < 1 - \alpha
+1 & \text{if } \tilde{s}_{\text{test},i} > 1 - \alpha \\
+0 & \text{if } \tilde{s}_{\text{test},i} \leq 1 - \alpha
 \end{cases}
 $$
 
@@ -93,7 +93,7 @@ post_processor = PostProcessor()
 model = Padim(post_processor=post_processor)
 ```
 
-The post-processor can be configured using its constructor arguments. In the case of the `PostProcessor`, the only configuration parameters are the sensitivity for the thresholding operation on the image- and pixel-level:
+Set `image_sensitivity` and `pixel_sensitivity` to adjust the image and pixel thresholds. Both default to `0.5`. The constructor also exposes `enable_normalization`, `enable_thresholding`, and `enable_threshold_matching`, all enabled by default. Threshold matching lets the post-processor use the image threshold when the pixel threshold is unavailable, or vice versa.
 
 ```python
 post_processor = PostProcessor(

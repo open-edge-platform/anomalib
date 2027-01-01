@@ -248,8 +248,8 @@ class Patchcore(MemoryBankMixin, AnomalibModule):
             torch.Tensor: Dummy loss tensor for Lightning compatibility
 
         Note:
-            The method stores embeddings in ``self.embeddings`` for later use in
-            ``fit()``.
+            The inner model collects embeddings in ``self.model.embedding_store``.
+            ``fit()`` uses them to replace the memory bank and clears the store.
         """
         del args, kwargs  # These variables are not used.
         _ = self.model(batch.image)

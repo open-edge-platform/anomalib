@@ -14,10 +14,11 @@ models. The main component is the :class:`Engine` class which handles:
 Example:
     Create and use an engine:
 
+    >>> from anomalib.data import MVTecAD
     >>> from anomalib.engine import Engine
-    >>> engine = Engine()
-    >>> engine.train()  # doctest: +SKIP
-    >>> engine.test()  # doctest: +SKIP
+    >>> from anomalib.models import Padim
+    >>> engine = Engine(model=Padim())  # doctest: +SKIP
+    >>> results = engine.train(datamodule=MVTecAD())  # doctest: +SKIP
 
     The engine can also be used with a custom configuration:
 
