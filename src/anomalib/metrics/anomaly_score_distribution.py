@@ -104,6 +104,13 @@ class AnomalyScoreDistribution(Metric):
         if labels is not None:
             self.labels.append(labels)
 
+    def reset(self) -> None:
+        """Reset the metric state, clearing accumulated scores, maps, and labels."""
+        super().reset()
+        self.anomaly_maps = []
+        self.anomaly_scores = []
+        self.labels = []
+
     def compute(self) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Compute distribution statistics from accumulated scores and maps.
 
