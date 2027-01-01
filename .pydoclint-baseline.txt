@@ -1918,8 +1918,6 @@ src/anomalib/models/image/winclip/lightning_model.py
     DOC105: Method `WinClip.__init__`: Argument names match, but type hints in these args do not match: scales, few_shot_source, pre_processor, post_processor
 --------------------
 src/anomalib/models/image/winclip/torch_model.py
-    DOC602: Class `WinClipModel`: Class docstring contains more class attributes than in actual class attributes.  (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
-    DOC603: Class `WinClipModel`: Class docstring attributes are different from actual class attributes. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the docstring but not in the actual class attributes: [_patch_embeddings: torch.Tensor | None, _text_embeddings: torch.Tensor | None, _visual_embeddings: list[torch.Tensor] | None, clip: CLIP, grid_size: tuple[int], k_shot: int, masks: list[torch.Tensor] | None, scales: tuple[int]]. (Please read https://jsh9.github.io/pydoclint/checking_class_attributes.html on how to correctly document class attributes.)
     DOC105: Method `WinClipModel.__init__`: Argument names match, but type hints in these args do not match: scales
     DOC501: Method `WinClipModel.__init__` has raise statements, but the docstring does not have a "Raises" section
     DOC503: Method `WinClipModel.__init__` exceptions in the "Raises" section in the docstring do not match those in the function body. Raised exceptions in the docstring: []. Raised exceptions in the body: ['ImportError'].
