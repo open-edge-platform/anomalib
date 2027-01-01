@@ -121,7 +121,7 @@ class _PGn(Metric):
         target = dim_zero_cat(self.target)
 
         pos_scores = preds[target == 1]
-        thr_accept = torch.quantile(pos_scores, self.fnr)
+        thr_accept = torch.quantile(pos_scores, self.fnr.to(device=pos_scores.device, dtype=pos_scores.dtype))
 
         neg_scores = preds[target == 0]
         if neg_scores.numel() == 0:
@@ -140,6 +140,10 @@ class PGn(AnomalibMetric, _PGn):  # type: ignore[misc]
     """
 
     default_fields = ("pred_score", "gt_label")
+
+    def __init__(self, *args, prefix: str = "", **kwargs) -> None:
+        super().__init__(*args, prefix=prefix, **kwargs)
+        self.name = prefix + self.name
 
 
 class _PBn(Metric):
@@ -198,7 +202,7 @@ class _PBn(Metric):
         target = dim_zero_cat(self.target)
 
         neg_scores = preds[target == 0]
-        thr_accept = torch.quantile(neg_scores, 1 - self.fpr)
+        thr_accept = torch.quantile(neg_scores, (1 - self.fpr).to(device=neg_scores.device, dtype=neg_scores.dtype))
 
         pos_scores = preds[target == 1]
         if pos_scores.numel() == 0:
@@ -217,3 +221,7 @@ class PBn(AnomalibMetric, _PBn):  # type: ignore[misc]
     """
 
     default_fields = ("pred_score", "gt_label")
+
+    def __init__(self, *args, prefix: str = "", **kwargs) -> None:
+        super().__init__(*args, prefix=prefix, **kwargs)
+        self.name = prefix + self.name
