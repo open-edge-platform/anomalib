@@ -287,7 +287,7 @@ class ExportMixin:
             ...     "./exports",
             ...     compression_type=CompressionType.INT8_PTQ,
             ...     datamodule=datamodule,
-            ...     ov_kwargs={"input_shape": [1, 3, 224, 224]},
+            ...     ov_kwargs={"input": [1, 3, 224, 224]},
             ...     onnx_kwargs={"opset_version": 12, "do_constant_folding": True}
             ... )
         """
@@ -389,7 +389,10 @@ class ExportMixin:
         model_input = model.input(0)
 
         if model_input.partial_shape[0].is_static:
-            datamodule.train_batch_size = model_input.shape[0]
+            # ``shape`` raises when the height or width is dynamic, so read only the batch dimension.
+            batch_size = model_input.partial_shape[0].get_length()
+            datamodule.train_batch_size = batch_size
+            datamodule.eval_batch_size = batch_size
 
         dataloader = datamodule.val_dataloader()
         if len(dataloader.dataset) < 300:
@@ -461,8 +464,10 @@ class ExportMixin:
         model_input = model.input(0)
 
         if model_input.partial_shape[0].is_static:
-            datamodule.train_batch_size = model_input.shape[0]
-            datamodule.eval_batch_size = model_input.shape[0]
+            # ``shape`` raises when the height or width is dynamic, so read only the batch dimension.
+            batch_size = model_input.partial_shape[0].get_length()
+            datamodule.train_batch_size = batch_size
+            datamodule.eval_batch_size = batch_size
 
         dataloader = datamodule.val_dataloader()
         if len(dataloader.dataset) < 300:
