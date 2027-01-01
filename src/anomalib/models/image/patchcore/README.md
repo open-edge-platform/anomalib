@@ -6,9 +6,9 @@ Model Type: Segmentation
 
 ## Description
 
-The PatchCore algorithm is based on the idea that an image can be classified as anomalous as soon as a single patch is anomalous. The input image is tiled. These tiles act as patches which are fed into the neural network. It consists of a single pre-trained network which is used to extract "mid" level features patches. The "mid" level here refers to the feature extraction layer of the neural network model. Lower level features are generally too broad and higher level features are specific to the dataset the model is trained on. The features extracted during training phase are stored in a memory bank of neighbourhood aware patch level features.
+During training, PatchCore extracts patch embeddings from normal images using the intermediate feature maps of a pretrained network. After collecting the embeddings from all training batches, it applies greedy coreset subsampling to select a representative subset for the memory bank. The smaller memory bank reduces storage requirements and speeds up nearest-neighbour search.
 
-During inference this memory bank is coreset subsampled. Coreset subsampling generates a subset which best approximates the structure of the available set and allows for approximate solution finding. This subset helps reduce the search cost associated with nearest neighbour search. The anomaly score is taken as the maximum distance between the test patch in the test patch collection to each respective nearest neighbour.
+During inference, PatchCore scores each patch by its Euclidean distance to the nearest embedding in the memory bank. When `num_neighbors=1`, the highest patch score is the image anomaly score. For larger values, PatchCore reweights this score using the neighbours of the matched embedding in the memory bank.
 
 ## Architecture
 
