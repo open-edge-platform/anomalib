@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 <!-- Release notes are auto-generated from Conventional Commit PR titles at release time. -->
 
+### Changed
+
+- ⚡ **cli**: Defer heavy framework imports (PyTorch, Lightning, torchvision, OpenVINO) to reduce CLI startup latency on root help and programmatic inspection while preserving subcommand and config file compatibility by @Adnan9-63 in https://github.com/open-edge-platform/anomalib/pull/3898
+
 ## [v2.9.2] - 2026-12-18
 
 ### Added
