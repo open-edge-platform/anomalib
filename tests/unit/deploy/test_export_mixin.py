@@ -12,6 +12,7 @@ import torch
 from lightning.pytorch import LightningModule
 from timm.models.vision_transformer import Attention
 
+from anomalib.metrics import F1Score
 from anomalib.models import Dfkde, Dfm, Fre
 from anomalib.models.components.base.export_mixin import ExportMixin
 
@@ -371,3 +372,31 @@ def test_dfkde_export_keeps_dynamic_batch(tmp_path: Path) -> None:
             batch = images[:batch_size]
             actual = torch.from_numpy(compiled(batch.numpy())["pred_score"])
             torch.testing.assert_close(actual, model(batch).pred_score, rtol=1e-4, atol=1e-5)
+
+
+def test_accuracy_control_validation_starts_from_clean_metric(mocker: pytest.MockFixture) -> None:
+    """Each validation run should score only the model it is given."""
+    nncf = pytest.importorskip("nncf")
+    mocker.patch.object(nncf, "Dataset")
+    quantize = mocker.patch.object(nncf, "quantize_with_accuracy_control")
+    datamodule = mocker.MagicMock(task="classification")
+    datamodule.val_dataloader.return_value.dataset = range(300)
+
+    ExportMixin._accuracy_control_quantization_ov(  # noqa: SLF001
+        mocker.MagicMock(),
+        datamodule,
+        metric=F1Score(fields=["pred_label", "gt_label"]),
+    )
+    val_fn = quantize.call_args.args[3]
+
+    gt_label = torch.tensor([False, False, True, True])
+    batches = [{"image": torch.zeros(4, 3, 8, 8), "gt_label": gt_label}]
+
+    def perfect_model(_: torch.Tensor) -> dict:
+        return {"pred_score": gt_label.float().numpy(), "pred_label": gt_label.numpy()}
+
+    def wrong_model(_: torch.Tensor) -> dict:
+        return {"pred_score": (~gt_label).float().numpy(), "pred_label": (~gt_label).numpy()}
+
+    assert val_fn(perfect_model, batches) == pytest.approx(1.0)
+    assert val_fn(wrong_model, batches) == pytest.approx(0.0)

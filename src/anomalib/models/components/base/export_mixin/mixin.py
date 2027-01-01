@@ -474,6 +474,8 @@ class ExportMixin:
         validation_dataset = nncf.Dataset(datamodule.test_dataloader())
 
         def val_fn(nncf_model: CompiledModel, validation_data: Iterable) -> float:
+            # NNCF calls this once per candidate model, so start from a clean state.
+            metric.reset()
             for batch in validation_data:
                 ov_model_output = nncf_model(batch["image"])
                 result_batch = ImageBatch(
