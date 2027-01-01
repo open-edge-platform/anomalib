@@ -9,6 +9,7 @@ anomaly detection.
 Example:
     >>> from anomalib.models.video import AiVad
     >>> from anomalib.data import Avenue
+    >>> from anomalib.data.datasets.base.video import VideoTargetFrame
     >>> from anomalib.engine import Engine
 
     >>> # Initialize a model and datamodule
