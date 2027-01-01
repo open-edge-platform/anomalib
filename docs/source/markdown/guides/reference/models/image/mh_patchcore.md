@@ -87,6 +87,8 @@ and applies ImageNet normalization. The raw model returns `pred_score` and
   captured partway through a fitting pass are rejected because transient
   accumulators are not serialized.
 - Torch, ONNX, and OpenVINO export are supported after fitting.
+- Re-export existing OpenVINO models from the fitted checkpoint to pick up the
+  corrected pooling and whitening graph. No retraining is needed.
 - The 224×224 crop with the default backbone and layers is the validated
   configuration. Alternative `timm` backbones need compatible layer names and
   are not covered by the reported benchmarks.

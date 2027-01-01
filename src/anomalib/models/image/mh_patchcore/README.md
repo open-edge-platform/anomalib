@@ -107,6 +107,8 @@ labels and masks when enabled.
   transient accumulators are intentionally not serialized.
 - Torch, ONNX, and OpenVINO export are supported after the model has been fully
   fitted.
+- Re-export existing OpenVINO models from the fitted checkpoint to pick up the
+  corrected pooling and whitening graph. No retraining is needed.
 - The canonical 224×224 crop and default backbone/layers are the validated
   configuration. Other `timm` backbones require compatible layer names and have
   not been benchmarked here.

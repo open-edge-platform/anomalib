@@ -393,7 +393,8 @@ class CovarianceWhitening(DynamicBufferMixin):
             embeddings (torch.Tensor): Embeddings with shape ``[N, D]``.
 
         Returns:
-            torch.Tensor: Whitened float64 embeddings with shape ``[N, D]``.
+            torch.Tensor: Whitened embeddings of shape ``[N, D]`` in float64
+                for eager execution and float32 for ONNX export.
 
         Raises:
             RuntimeError: If covariance fitting has not been finalized or the
@@ -419,8 +420,10 @@ class CovarianceWhitening(DynamicBufferMixin):
             msg = "embeddings must contain only finite values."
             raise ValueError(msg)
 
-        embeddings = embeddings.to(device=self.mean.device, dtype=torch.float64)
-        whitened = (embeddings - self.mean) @ self.whitening_matrix
+        # Keep the exported PCA-to-whitening path in one dtype for OpenVINO CPU lowering.
+        dtype = torch.float32 if torch.onnx.is_in_onnx_export() else torch.float64
+        embeddings = embeddings.to(device=self.mean.device, dtype=dtype)
+        whitened = (embeddings - self.mean.to(dtype=dtype)) @ self.whitening_matrix.to(dtype=dtype)
         if checking and not torch.isfinite(whitened).all():
             msg = "CovarianceWhitening produced non-finite transformed embeddings."
             raise RuntimeError(msg)
@@ -433,7 +436,8 @@ class CovarianceWhitening(DynamicBufferMixin):
             embeddings (torch.Tensor): Embeddings with shape ``[N, D]``.
 
         Returns:
-            torch.Tensor: Whitened float64 embeddings with shape ``[N, D]``.
+            torch.Tensor: Whitened embeddings of shape ``[N, D]`` in float64
+                for eager execution and float32 for ONNX export.
         """
         return self.transform(embeddings)
 
