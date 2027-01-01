@@ -23,18 +23,18 @@ Consider the following example which computes the image-level Area Under the ROC
 
 ```python
 # standard torch metric
-from torchmetrics import AUROC
-auroc = AUROC()
+from torchmetrics.classification import BinaryAUROC
+auroc = BinaryAUROC()
 for batch in predictions:
-    auroc.update(batch.pred_label, gt_label)
-print(auroc.compute())  # tensor(0.94)
+    auroc.update(batch.pred_score, batch.gt_label)
+print(auroc.compute())
 
 # anomalib version of metric
 from anomalib.metrics import AUROC
-auroc = AUROC(fields=["pred_label", "gt_label"])
+auroc = AUROC(fields=["pred_score", "gt_label"])
 for batch in predictions:
     auroc.update(batch)
-print(auroc.compute())  # tensor(0.94)
+print(auroc.compute())
 ```
 
 This may look like a trivial difference, but directly passing the batch to the update method greatly simplifies evaluation pipelines, as we don't need to keep track of which type of predictions need to be passed to which metric. Instead, the metric itself holds this information and fetches the appropriate fields from the batch when its update method is called.
@@ -64,33 +64,35 @@ print(pixel_auroc.compute())  # tensor(0.96)
 Anomalib's `metrics` module provides Anomalib versions of various performance metrics commonly used in anomaly detection, such as `AUROC`, `AUPRO` and `F1Score`. In addition, any subclass of `Metric` can easily be converted into an `AnomalibMetric`, as shown below:
 
 ```python
-from torchmetrics import Accuracy  # metric that we want to convert
+from torchmetrics.classification import BinaryAccuracy
+
+from anomalib.metrics import AnomalibMetric, create_anomalib_metric
 
 # option 1: Define the new class explicitly
-class AnomalibAccuracy(AnomalibMetric, Accuracy):
+class AnomalibAccuracy(AnomalibMetric, BinaryAccuracy):
     pass
 
 # option 2: use the helper function
-AnomalibAccuracy = create_anomalib_metric(Accuracy)
+AnomalibAccuracy = create_anomalib_metric(BinaryAccuracy)
 
-# after creating the new class, we gain access to AnomalibMetric's extended functinality
+# after creating the new class, we gain access to AnomalibMetric's batch support
 accuracy = AnomalibAccuracy(fields=["pred_label", "gt_label"])
 accuracy.update(batch)
 print(accuracy.compute())  # tensor(0.76)
 ```
 
-Note that we still have access to all the constructor arguments of the original metric. For example, we can configure the Accuracy metric created above to compute either the micro average or the macro average:
+The wrapper still accepts the original metric's constructor arguments. For example, given predictions and labels for three classes, use `MulticlassAccuracy` to compute micro and macro averages:
 
 ```python
-from torchmetrics import Accuracy
+from torchmetrics.classification import MulticlassAccuracy
 from anomalib.metrics import create_anomalib_metric
 
 # create the Anomalib metric
-AnomalibAccuracy = create_anomalib_metric(Accuracy)
+AnomalibAccuracy = create_anomalib_metric(MulticlassAccuracy)
 
 # instantiate with different init args
-micro_acc = AnomalibAccuracy(fields=["pred_label", "gt_label"], average="micro")
-macro_acc = AnomalibAccuracy(fields=["pred_label", "gt_label"], average="macro")
+micro_acc = AnomalibAccuracy(fields=["pred_label", "gt_label"], num_classes=3, average="micro")
+macro_acc = AnomalibAccuracy(fields=["pred_label", "gt_label"], num_classes=3, average="macro")
 
 # update and compute the metrics
 for batch in predictions:

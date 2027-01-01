@@ -698,21 +698,10 @@ src/anomalib/deploy/inferencers/torch_inferencer.py
 src/anomalib/engine/engine.py
     DOC106: Method `_TrainerArgumentsCache.__init__`: The option `--arg-type-hints-in-signature` is `True` but there are no argument type hints in the signature
     DOC109: Method `_TrainerArgumentsCache.__init__`: The option `--arg-type-hints-in-docstring` is `True` but there are no type hints in the docstring arg list
-    DOC101: Method `Engine.__init__`: Docstring contains fewer arguments than in function signature.
-    DOC103: Method `Engine.__init__`: Docstring arguments are different from function arguments. (Or could be other formatting issues: https://jsh9.github.io/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the function signature but not in the docstring: [model: AnomalibModule | None].
-    DOC502: Method `Engine._setup_workspace` has a "Raises" section in the docstring, but there are not "raise" statements in the body
-    DOC105: Method `Engine.fit`: Argument names match, but type hints in these args do not match: ckpt_path
-    DOC105: Method `Engine.validate`: Argument names match, but type hints in these args do not match: ckpt_path
-    DOC105: Method `Engine.test`: Argument names match, but type hints in these args do not match: ckpt_path
     DOC501: Method `Engine.test` has raise statements, but the docstring does not have a "Raises" section
     DOC503: Method `Engine.test` exceptions in the "Raises" section in the docstring do not match those in the function body. Raised exceptions in the docstring: []. Raised exceptions in the body: ['RuntimeError'].
-    DOC105: Method `Engine.predict`: Argument names match, but type hints in these args do not match: ckpt_path
     DOC501: Method `Engine.predict` has raise statements, but the docstring does not have a "Raises" section
     DOC503: Method `Engine.predict` exceptions in the "Raises" section in the docstring do not match those in the function body. Raised exceptions in the docstring: []. Raised exceptions in the body: ['TypeError', 'ValueError'].
-    DOC105: Method `Engine.train`: Argument names match, but type hints in these args do not match: ckpt_path
-    DOC201: Method `Engine.train` does not have a return section in docstring
-    DOC105: Method `Engine.export`: Argument names match, but type hints in these args do not match: export_type, model_file_name
-    DOC502: Method `Engine.export` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC105: Method `Engine.from_config`: Argument names match, but type hints in these args do not match: **kwargs
     DOC501: Method `Engine.from_config` has raise statements, but the docstring does not have a "Raises" section
     DOC503: Method `Engine.from_config` exceptions in the "Raises" section in the docstring do not match those in the function body. Raised exceptions in the docstring: []. Raised exceptions in the body: ['FileNotFoundError'].

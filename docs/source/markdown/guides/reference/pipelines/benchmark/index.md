@@ -10,7 +10,7 @@ benchmark:
   seed: 42
   model:
     class_path:
-      grid_search: [Padim, Patchcore]
+      grid: [Padim, Patchcore]
   data:
     class_path: MVTecAD
     init_args:
