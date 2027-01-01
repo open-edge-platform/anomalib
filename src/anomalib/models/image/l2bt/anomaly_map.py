@@ -77,10 +77,10 @@ class L2BTAnomalyMapGenerator(nn.Module):
         return anomaly_map
 
     def _score_topk_mean(self, anomaly_map: torch.Tensor) -> torch.Tensor:
-        b, _, h, w = anomaly_map.shape
+        h, w = anomaly_map.shape[-2:]
         n = h * w
         k = max(1, int(n * self.topk_ratio))
-        flat = anomaly_map.view(b, -1)
+        flat = anomaly_map.flatten(1)
         topk_vals = torch.topk(flat, k=k, dim=1).values
         return topk_vals.mean(dim=1)
 
@@ -108,15 +108,8 @@ class L2BTAnomalyMapGenerator(nn.Module):
         b, n_tokens = middle_patch.shape[0], middle_patch.shape[1]
         h, w = output_size
 
-        if h % self.patch_size != 0 or w % self.patch_size != 0:
-            msg = (
-                f"output_size ({h}, {w}) must be divisible by patch_size "
-                f"{self.patch_size}. Got remainders "
-                f"({h % self.patch_size}, {w % self.patch_size})."
-            )
-            raise ValueError(msg)
-
-        h_p, w_p = h // self.patch_size, w // self.patch_size
+        h_p = (h + self.patch_size - 1) // self.patch_size
+        w_p = (w + self.patch_size - 1) // self.patch_size
 
         if n_tokens != h_p * w_p:
             msg = (
@@ -141,7 +134,14 @@ class L2BTAnomalyMapGenerator(nn.Module):
 
         combined = middle_anom * last_anom
         anomaly_map = combined.view(b, 1, h_p, w_p)
-        anomaly_map = functional.interpolate(anomaly_map, size=(h, w), mode="bilinear", align_corners=False)
+        # The teacher pads the image on the right/bottom to a patch multiple, so
+        # upsample to the padded size and crop to keep tokens aligned with pixels.
+        anomaly_map = functional.interpolate(
+            anomaly_map,
+            size=(h_p * self.patch_size, w_p * self.patch_size),
+            mode="bilinear",
+            align_corners=False,
+        )[..., :h, :w]
         anomaly_map = self._blur(anomaly_map)
 
         pred_score = self._score_topk_mean(anomaly_map)

@@ -4,8 +4,11 @@
 """Tests for SquarePad transform."""
 
 import torch
+from torchvision.transforms.v2 import Compose, Resize
+from torchvision.tv_tensors import Mask
 
 from anomalib.data.transforms.square_pad import SquarePad
+from anomalib.pre_processing import PreProcessor
 
 
 class TestSquarePadFloat:
@@ -55,8 +58,30 @@ class TestSquarePadFloat:
         assert result.shape == torch.Size([2, 3, 200, 200])
 
 
+class TestSquarePadExport:
+    """Tests for exporting ``SquarePad`` inside a pre-processor."""
+
+    @staticmethod
+    def test_exportable() -> None:
+        """Graph capture succeeds, as required for ONNX and OpenVINO export."""
+        pre_processor = PreProcessor(transform=Compose([SquarePad(), Resize((8, 8))])).eval()
+        torch.export.export(pre_processor, (torch.rand(1, 3, 6, 6),))
+
+
 class TestSquarePadBool:
     """Tests for ``SquarePad`` with boolean (mask) tensors."""
+
+    @staticmethod
+    def test_mask_type_is_preserved_for_resize() -> None:
+        """Padded masks remain typed so later transforms can resize them."""
+        transform = SquarePad()
+        mask = Mask(torch.ones(2, 100, 200, dtype=torch.bool))
+
+        padded = transform(mask)
+        resized = Resize((32, 32))(padded)
+
+        assert isinstance(padded, Mask)
+        assert resized.shape == torch.Size([2, 32, 32])
 
     @staticmethod
     def test_mask_becomes_square() -> None:

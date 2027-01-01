@@ -2,7 +2,10 @@ model:
   class_path: anomalib.models.L2BT
   init_args:
     lr: 1.0e-4
-    layers: [7, 11]
+    encoder_name: vit_base_patch14_reg4_dinov2
+    # Other supported examples: vit_small_patch16_dinov3, vit_base_patch16_dinov3
+    layers: null
+    image_size: [224, 224]
     blur_w_l: 5
     blur_w_u: 7
     blur_pad_l: 2

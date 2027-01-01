@@ -38,6 +38,7 @@ from lightning.pytorch.trainer.states import TrainerFn
 from torch.utils.data.dataloader import DataLoader
 from torchvision.transforms.v2 import Compose, Resize, Transform
 
+from anomalib.data.transforms.square_pad import SquarePad
 from anomalib.data.transforms.utils import extract_transforms_by_type
 from anomalib.data.utils import TestSplitMode, ValSplitMode, random_split, split_by_label
 from anomalib.data.utils.synthetic import SyntheticAnomalyDataset
@@ -188,7 +189,8 @@ class AnomalibDataModule(LightningDataModule, ABC):
 
         This method passes the user-specified augmentations to a dataset subset. If the model transforms contain
         a Resize transform, it will be appended to the augmentations. This will ensure that resizing takes place
-        before collating, which reduces the usage of shared memory by the Dataloader workers.
+        before collating, which reduces the usage of shared memory by the Dataloader workers. A SquarePad that
+        precedes the Resize in the model transforms is appended as well, so non-square images are not stretched.
 
         Args:
             dataset (AnomalibDataset): Dataset to update.
@@ -224,6 +226,13 @@ class AnomalibDataModule(LightningDataModule, ABC):
                         antialiasing setting between augmentations and model transforms. Augmentations: \
                         antialias={aug_resize.antialias}, Model transforms: antialias={model_resize.antialias}"
                     logger.warning(msg)
+
+            # keep a preceding SquarePad, otherwise the resize would stretch non-square images
+            square_pads = extract_transforms_by_type(model_transform, SquarePad)
+            if square_pads and model_transform.transforms.index(square_pads[0]) < model_transform.transforms.index(
+                model_resize,
+            ):
+                model_resize = Compose([square_pads[0], model_resize])
 
             # append model resize to augmentations
             if isinstance(augmentations, Resize):

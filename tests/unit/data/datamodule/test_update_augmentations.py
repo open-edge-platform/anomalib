@@ -6,6 +6,7 @@
 import logging
 
 import pytest
+import torch
 from torchvision.transforms.v2 import (
     Compose,
     InterpolationMode,
@@ -14,8 +15,10 @@ from torchvision.transforms.v2 import (
     RandomVerticalFlip,
     Resize,
 )
+from torchvision.tv_tensors import Image, Mask
 
 from anomalib.data import AnomalibDataModule, AnomalibDataset
+from anomalib.data.transforms import SquarePad
 
 
 class DummyDataset(AnomalibDataset):
@@ -102,6 +105,22 @@ class TestUpdateAugmentations:
 
         AnomalibDataModule._update_subset_augmentations(dataset, augmentations, model_transform=model_transform)  # noqa: SLF001
         assert dataset.augmentations.transforms[-1] == model_transform.transforms[0]
+
+    @staticmethod
+    def test_square_pad_before_resize_is_kept() -> None:
+        """Non-square samples are padded before resizing, matching the model transform instead of being stretched."""
+        dataset = DummyDataset()
+        square_pad, resize = SquarePad(), Resize((8, 8))
+        model_transform = Compose([square_pad, resize, Normalize(mean=[0.5, 0.5, 0.5], std=[1.0, 1.0, 1.0])])
+        image = Image(torch.rand(3, 4, 8))
+        mask = Mask(torch.ones(4, 8, dtype=torch.uint8))
+
+        AnomalibDataModule._update_subset_augmentations(dataset, augmentations=None, model_transform=model_transform)  # noqa: SLF001
+        new_image, new_mask = dataset.augmentations(image, mask)
+
+        torch.testing.assert_close(new_image, resize(square_pad(image)))
+        assert not new_mask[0].any()
+        assert not new_mask[-1].any()
 
     @staticmethod
     def test_no_model_transforms() -> None:
