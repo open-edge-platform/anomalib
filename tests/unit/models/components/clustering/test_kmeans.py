@@ -5,6 +5,7 @@
 
 from unittest.mock import patch
 
+import pytest
 import torch
 
 from anomalib.models.components.cluster import KMeans
@@ -95,3 +96,17 @@ def test_kmeans_early_exit() -> None:
         # It should exit early, so the number of iterations (and thus cdist calls)
         # should be less than max_iter + 1 (the final distance calculation)
         assert mock_cdist.call_count < max_iter + 1
+
+
+def test_kmeans_initial_centers_are_distinct_points() -> None:
+    """Initial centers are drawn without replacement, so no two clusters start on the same point."""
+    data = torch.arange(64 * 4, dtype=torch.float32).reshape(64, 4)  # 64 distinct points
+    _, centers = KMeans(n_clusters=64, max_iter=0).fit(data)
+    assert torch.unique(centers, dim=0).shape[0] == 64
+
+
+@pytest.mark.parametrize("n_clusters", [-1, 0, 11])
+def test_kmeans_rejects_invalid_number_of_clusters(n_clusters: int) -> None:
+    """``n_clusters`` must be at least 1 and at most the number of samples."""
+    with pytest.raises(ValueError, match="n_clusters"):
+        KMeans(n_clusters=n_clusters).fit(torch.randn(10, 2))
