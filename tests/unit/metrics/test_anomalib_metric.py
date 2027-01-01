@@ -92,3 +92,13 @@ class TestStrictMode:
         assert metric.compute() is None
         assert metric._update_count == 0  # noqa: SLF001
         assert metric.update_called is False
+
+    @staticmethod
+    def test_warns_when_metric_is_skipped() -> None:
+        """Test that a warning names the skipped metric and the missing field in non-strict mode."""
+        metric_cls = create_anomalib_metric(DummyMetric)
+
+        metric = metric_cls(fields=["gt_mask"], prefix="pixel_", strict=False)
+        batch = ImageBatch(image=torch.rand(4, 3, 10, 10))  # batch without gt_mask
+        with pytest.warns(UserWarning, match=r"Skipping metric 'pixel_DummyMetric'.*'gt_mask'"):
+            metric.update(batch)
