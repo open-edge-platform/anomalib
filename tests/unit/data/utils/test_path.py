@@ -8,8 +8,24 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from anomalib.data.utils.path import resolve_path_under_root, validate_path
+from anomalib.data.utils.path import _prepare_files_labels, resolve_path_under_root, validate_path
 from anomalib.utils.path import generate_output_filename
+
+
+class TestPrepareFilesLabels:
+    """Tests for ``_prepare_files_labels`` function."""
+
+    @staticmethod
+    @pytest.mark.parametrize("extensions", [".png", ".PNG", (".png",)])
+    def test_single_extension(tmp_path: Path, extensions: str | tuple[str, ...]) -> None:
+        """Test that one extension can be given as a string or as a tuple."""
+        (tmp_path / "image.png").touch()
+        (tmp_path / "image.jpg").touch()
+
+        filenames, labels = _prepare_files_labels(tmp_path, "normal", extensions)
+
+        assert filenames == [tmp_path / "image.png"]
+        assert labels == ["normal"]
 
 
 class TestValidatePath:
