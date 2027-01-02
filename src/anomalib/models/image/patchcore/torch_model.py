@@ -158,7 +158,7 @@ class PatchcoreModel(DynamicBufferMixin, nn.Module):
         input_tensor = input_tensor.type(self.memory_bank.dtype)
         output_size = input_tensor.shape[-2:]
         if self.tiler:
-            input_tensor = self.tiler.tile(input_tensor)
+            input_tensor = self.tiler.tile(input_tensor).type(self.memory_bank.dtype)
 
         with torch.no_grad():
             features = self.feature_extractor(input_tensor)
@@ -167,7 +167,7 @@ class PatchcoreModel(DynamicBufferMixin, nn.Module):
         embedding = self.generate_embedding(features)
 
         if self.tiler:
-            embedding = self.tiler.untile(embedding)
+            embedding = self.tiler.untile(embedding).type(self.memory_bank.dtype)
 
         batch_size, _, width, height = embedding.shape
         embedding = self.reshape_embedding(embedding)
